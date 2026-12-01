@@ -21,7 +21,22 @@ function themePlugin(): Plugin {
           { tag: 'title', children: page.title },
           { tag: 'meta', attrs: { name: 'description', content: page.description } },
           { tag: 'link', attrs: { rel: 'canonical', href: page.url } },
+          ...page.socialTags.map(({ attribute, key, content }) => ({
+            tag: 'meta', attrs: { [attribute]: key, content },
+          })),
           { tag: 'script', attrs: { id: 'page-schema', type: 'application/ld+json' }, children: page.jsonLd },
+          {
+            tag: 'script',
+            attrs: {
+              defer: true,
+              src: 'https://umami.c.mexar.io/script.js',
+              'data-website-id': '201d879d-51db-4384-bf44-d279713007ed',
+              'data-domains': 'moonshineproject.fr',
+              'data-exclude-search': 'true',
+              'data-exclude-hash': 'true',
+              'data-do-not-track': 'true',
+            },
+          },
         ],
       };
     },

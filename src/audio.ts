@@ -6,11 +6,26 @@ function setupListenHint(
 ) {
   const controller = new AbortController();
   const options = { signal: controller.signal };
-  const hide = () => { hint.hidden = true; };
+  const evaporate = () => {
+    if (hint.hidden || hint.hasAttribute('data-evaporating')) return;
+    hint.setAttribute('data-evaporating', '');
+    const finish = () => {
+      if (!hint.hasAttribute('data-evaporating') || hint.getAnimations().some(a => a.playState === 'running')) return;
+      hint.hidden = true;
+      hint.removeAttribute('data-evaporating');
+    };
+    const [animation] = hint.getAnimations();
+    if (animation) void animation.finished.then(finish, finish);
+    else finish();
+  };
+  const show = () => {
+    hint.removeAttribute('data-evaporating');
+    hint.hidden = false;
+  };
   const dismiss = () => {
     window.clearTimeout(timeout);
-    hide();
     controller.abort();
+    evaporate();
   };
   const timeout = window.setTimeout(dismiss, 10_000);
 
@@ -18,22 +33,23 @@ function setupListenHint(
   const syncLayout = () => {
     hint.toggleAttribute('data-docked', touchLayout.matches);
     hint.style.removeProperty('transform');
-    hint.hidden = !touchLayout.matches;
+    if (touchLayout.matches) show();
+    else hint.hidden = true;
   };
   syncLayout();
   touchLayout.addEventListener('change', syncLayout, options);
 
   document.addEventListener('pointermove', event => {
     if (touchLayout.matches) return;
-    if (event.pointerType !== 'mouse') return hide();
-    hint.hidden = false;
+    if (event.pointerType !== 'mouse') return evaporate();
+    show();
     const x = event.clientX + 14 + hint.offsetWidth < innerWidth
       ? event.clientX + 14 : Math.max(4, event.clientX - hint.offsetWidth - 36);
     const y = Math.min(event.clientY + 10, innerHeight - hint.offsetHeight - 4);
     hint.style.transform = `translate(${x}px, ${y}px)`;
   }, options);
-  document.addEventListener('pointerout', event => { if (!touchLayout.matches && !event.relatedTarget) hide(); }, options);
-  window.addEventListener('blur', hide, options);
+  document.addEventListener('pointerout', event => { if (!touchLayout.matches && !event.relatedTarget) evaporate(); }, options);
+  window.addEventListener('blur', evaporate, options);
   window.addEventListener('focus', syncLayout, options);
   document.addEventListener('click', event => {
     if (!event.detail || !(event.target instanceof Element)) return;

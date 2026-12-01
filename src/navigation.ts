@@ -29,6 +29,9 @@ export function setupNavigation(startHome: () => void) {
     document.querySelector<HTMLMetaElement>('meta[name="description"]')!.content = metadata.description;
     document.querySelector<HTMLLinkElement>('link[rel="canonical"]')!.href = metadata.url;
     document.getElementById('page-schema')!.textContent = metadata.jsonLd;
+    for (const { attribute, key, content } of metadata.socialTags) {
+      document.querySelector<HTMLMetaElement>(`meta[${attribute}="${key}"]`)!.content = content;
+    }
     if (activePage === 'legal') {
       returnLink.href = history.state?.fromAlbum ? '/galerie/' : '/' + homeSearch + '#contact';
       returnLink.textContent = history.state?.fromAlbum ? '← Retour à la galerie' : '← Retour au site';

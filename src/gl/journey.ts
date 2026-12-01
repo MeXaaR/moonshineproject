@@ -67,36 +67,48 @@ export function journeyMoon(j: number, w: number, h: number, mobile: boolean, te
   return mixPose(stops[i], stops[i + 1], smooth(t - i));
 }
 
-/** Le trajet anticipe la carte. Le rayon diminue à partir de son entrée dans l’écran. */
+/** Les cartes live et dates accueillent la Lune à leur entrée. La fiche technique l’accueille sous le bandeau. */
 export function createMobileCardJourney(scroller: HTMLElement) {
   const duo = scroller.querySelector<HTMLElement>('#duo .panel')!;
-  const cards = Array.from(scroller.querySelectorAll<HTMLElement>('.moon-dock, .technical-moon'), dock => ({
+  const bar = document.querySelector<HTMLElement>('.topbar')!;
+  const technicalDock = scroller.querySelector<HTMLElement>('.technical-moon')!;
+  const technicalPanel = technicalDock.closest<HTMLElement>('.panel')!;
+  const cards = Array.from(scroller.querySelectorAll<HTMLElement>('.moon-dock'), dock => ({
     dock, panel: dock.closest<HTMLElement>('.panel')!,
   }));
 
   return (duoPose: Pose, h: number, technicalPose: Pose, time: number): Pose => {
     const scroll = scroller.scrollTop;
     const entries = cards.map(({ panel }) => scroll + panel.getBoundingClientRect().top - h);
+    const techRect = technicalDock.getBoundingClientRect();
+    const techEntry = scroll + technicalPanel.getBoundingClientRect().top - h;
+    const topLine = bar.offsetHeight;
+    const techDocked = scroll + techRect.top - topLine;
     const center = { x: 0, y: Math.sin(time * .65) * 2.5, R: duoPose.R };
     const leaveDuo = scroll + duo.getBoundingClientRect().bottom - h * .90;
     const progress = (start: number, end: number) => clamp01((scroll - start) / Math.max(1, end - start));
     let pose = mixPose(duoPose, center, smooth(progress(leaveDuo, entries[0])));
     let approach = mix(leaveDuo, entries[0], .35);
+    let techShrink = techEntry;
 
     for (const [i, { dock, panel }] of cards.entries()) {
       const entry = entries[i];
-      const next = entries[i + 1];
+      const beforeTechnique = i === cards.length - 1;
+      const next = entries[i + 1] ?? techEntry;
       const rect = dock.getBoundingClientRect();
       const R = rect.width / 2;
       const cy = rect.top + R;
       const anchorScroll = scroll + cy;
       // Sur les sections courtes, libérer le coin assez tôt pour regrossir avant la carte suivante.
-      const release = next === undefined ? Infinity : Math.min(
+      const earlyRelease = Math.min(
         anchorScroll - Math.max(108, h * .17),
         next - Math.min(h * .38, (next - entry) * .34),
       );
-      const docked = Math.min(anchorScroll - h * .36, release - h * .10);
-      const departing = next === undefined ? 0 : smooth(progress(release, next));
+      const docked = Math.min(anchorScroll - h * .36, earlyRelease - h * .10);
+      // Garder le trajet d’arrivée des dates, puis suivre leur titre jusqu’au bandeau fixe.
+      const release = beforeTechnique ? scroll + rect.top - topLine : earlyRelease;
+      const fullSize = beforeTechnique ? mix(release, techDocked, .5) : next;
+      const departing = smooth(progress(release, fullSize));
       const position = smooth(progress(approach, docked)) * (1 - departing);
       const t = progress(entry, docked);
       const size = t * (1 + t * (1 - t)) * (1 - departing);
@@ -104,18 +116,23 @@ export function createMobileCardJourney(scroller: HTMLElement) {
       const lift = h * .09;
       const distanceOut = Math.max(0, scroll - release);
       const flightY = distanceOut ? cy + distanceOut + lift * Math.expm1(-distanceOut / lift) : cy;
-      const anchor = next === undefined ? technicalPose : {
+      const anchor = {
         x: rect.left + R - scroller.clientWidth / 2, y: h / 2 - flightY, R,
       };
       pose = { x: mix(pose.x, anchor.x, position), y: mix(pose.y, anchor.y, position), R: mix(pose.R, anchor.R, size) };
 
-      if (next !== undefined) {
-        const cover = String(1 - size);
-        if (panel.style.getPropertyValue('--dock-cover') !== cover) panel.style.setProperty('--dock-cover', cover);
-        // Le mouvement vers le prochain coin commence pendant le retour vers le centre.
-        approach = mix(release, next, .35);
-      }
+      const cover = String(1 - size);
+      if (panel.style.getPropertyValue('--dock-cover') !== cover) panel.style.setProperty('--dock-cover', cover);
+      approach = mix(release, fullSize, .35);
+      if (beforeTechnique) techShrink = fullSize;
     }
-    return pose;
+
+    const position = smooth(progress(approach, techDocked));
+    const size = smooth(progress(techShrink, techDocked));
+    return {
+      x: mix(pose.x, technicalPose.x, position),
+      y: mix(pose.y, technicalPose.y, position),
+      R: mix(pose.R, technicalPose.R, size),
+    };
   };
 }
