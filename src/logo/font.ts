@@ -1,8 +1,7 @@
 /**
  * Logo « MOONSHINE PROJECT » en matrice de points LED, généré en code.
- * Police 5×7 ; les deux O de MOON sont des emplacements ronds 7×7 :
- *  - 1er O : accueille la Lune, puis se remplit de LED quand elle le quitte ;
- *  - 2e O  : accueille le CD (aucune LED).
+ * Police 5×7, toutes les lettres dans la même grille : les O de MOON sont les mêmes
+ * que celui de PROJECT (un peu tassés, comme sur la Lune de scène).
  */
 const GLYPHS: Record<string, string[]> = {
   M: ['10001', '11011', '10101', '10101', '10001', '10001', '10001'],
@@ -18,11 +17,7 @@ const GLYPHS: Record<string, string[]> = {
   C: ['01110', '10001', '10000', '10000', '10000', '10001', '01110'],
   T: ['11111', '00100', '00100', '00100', '00100', '00100', '00100'],
 };
-/** O rond 7×7 qui remplit le 1er emplacement une fois la Lune partie. */
-const ROUND_O = ['0011100', '0100010', '1000001', '1000001', '1000001', '0100010', '0011100'];
-
 const WORDS = ['MOONSHINE', 'PROJECT'] as const;
-const SLOT_W = 7;
 const ROWS = 7;
 const WORD_GAP = 4;
 const LINE_GAP = 2;
@@ -31,75 +26,35 @@ export interface Dot {
   /** colonne / ligne dans la grille (unités = pas entre deux LED) */
   x: number;
   y: number;
-  /** ordre d'allumage normalisé 0..1 */
-  delay: number;
-  /** 0 = LED normale, 1 = LED du 1er O (s'allume quand la Lune est sortie) */
-  kind: 0 | 1;
 }
 export interface LogoGrid {
+  /** même ordre de LED en une ou deux lignes : on peut passer d'une disposition à l'autre */
   dots: Dot[];
   cols: number;
   rows: number;
-  /** centres des deux O de MOON (unités grille) */
-  slots: [{ x: number; y: number }, { x: number; y: number }];
-  /** rayon d'un disque logé dans un O (unités grille) */
-  slotRadius: number;
   twoLines: boolean;
 }
 
-const isSlot = (word: number, letter: number) => word === 0 && (letter === 1 || letter === 2);
-const letterWidth = (word: number, letter: number) =>
-  isSlot(word, letter) ? SLOT_W : GLYPHS[WORDS[word][letter]][0].length;
-const wordWidth = (word: number) =>
-  [...WORDS[word]].reduce((sum, _, i) => sum + letterWidth(word, i) + (i ? 1 : 0), 0);
-
-// pseudo-aléatoire déterministe (le logo s'allume toujours pareil)
-const rand = (n: number) => {
-  const s = Math.sin(n * 127.1 + 311.7) * 43758.5453;
-  return s - Math.floor(s);
-};
+const wordWidth = (word: string) => [...word].reduce((sum, ch, i) => sum + GLYPHS[ch][0].length + (i ? 1 : 0), 0);
 
 export function buildLogo(twoLines: boolean): LogoGrid {
-  const widths = [wordWidth(0), wordWidth(1)];
+  const widths = WORDS.map(wordWidth);
   const cols = twoLines ? Math.max(...widths) : widths[0] + WORD_GAP + widths[1];
   const rows = twoLines ? ROWS * 2 + LINE_GAP : ROWS;
-  const totalLetters = WORDS[0].length + WORDS[1].length;
   const dots: Dot[] = [];
-  const slots: { x: number; y: number }[] = [];
-  let n = 0;
-
   WORDS.forEach((word, w) => {
     let x0 = twoLines ? Math.round((cols - widths[w]) / 2) : w === 0 ? 0 : widths[0] + WORD_GAP;
     const y0 = twoLines ? w * (ROWS + LINE_GAP) : 0;
-    [...word].forEach((ch, l) => {
-      const width = letterWidth(w, l);
-      if (isSlot(w, l)) {
-        const first = slots.length === 0;
-        slots.push({ x: x0 + (SLOT_W - 1) / 2, y: y0 + (ROWS - 1) / 2 });
-        if (first) {
-          ROUND_O.forEach((row, y) =>
-            [...row].forEach((bit, x) => {
-              if (bit !== '1') return;
-              const angle = Math.atan2(y - 3, x - 3) / (Math.PI * 2) + 0.5;
-              dots.push({ x: x0 + x, y: y0 + y, delay: angle * 0.85, kind: 1 });
-            }),
-          );
-        }
-      } else {
-        GLYPHS[ch].forEach((row, y) =>
-          [...row].forEach((bit, x) => {
-            if (bit !== '1') return;
-            const delay = ((n + (x / width) * 0.8 + y * 0.03) / totalLetters) * 0.94 + rand(dots.length) * 0.02;
-            dots.push({ x: x0 + x, y: y0 + y, delay, kind: 0 });
-          }),
-        );
-      }
-      x0 += width + 1;
-      n++;
-    });
+    for (const ch of word) {
+      GLYPHS[ch].forEach((row, y) =>
+        [...row].forEach((bit, x) => {
+          if (bit === '1') dots.push({ x: x0 + x, y: y0 + y });
+        }),
+      );
+      x0 += GLYPHS[ch][0].length + 1;
+    }
   });
-
-  return { dots, cols, rows, slots: [slots[0], slots[1]], slotRadius: 3.3, twoLines };
+  return { dots, cols, rows, twoLines };
 }
 
 export interface LogoLayout {
@@ -118,14 +73,10 @@ export function dockedLayout(grid: LogoGrid): LogoLayout {
   return grid.twoLines ? { pitch: 2.7, x: 18, y: 16 } : { pitch: 3.8, x: 28, y: 22 };
 }
 
-/** Grand logo centré de la bannière. */
-export function heroLayout(grid: LogoGrid, w: number, h: number): LogoLayout {
-  const pitch = Math.min((w * 0.88) / (grid.cols - 1), (h * (grid.twoLines ? 0.3 : 0.16)) / (grid.rows - 1), 14);
-  return {
-    pitch,
-    x: w / 2 - ((grid.cols - 1) * pitch) / 2,
-    y: h * (grid.twoLines ? 0.4 : 0.43) - ((grid.rows - 1) * pitch) / 2,
-  };
+/** Logo écrit sur la Lune (toujours sur deux lignes), comme sur scène. `cx`, `cy` : centre de la Lune en px écran. */
+export function moonLayout(grid: LogoGrid, cx: number, cy: number, R: number): LogoLayout {
+  const pitch = (R * 1.6) / (grid.cols - 1);
+  return { pitch, x: cx - ((grid.cols - 1) * pitch) / 2, y: cy - ((grid.rows - 1) * pitch) / 2 };
 }
 
 export function mixLayout(a: LogoLayout, b: LogoLayout, t: number): LogoLayout {

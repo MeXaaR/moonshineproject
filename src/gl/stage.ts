@@ -19,7 +19,7 @@ import {
   type IUniform,
 } from 'three';
 import { colors, iridescent, rgb } from '../theme';
-import { buildLogo, dockedLayout, heroLayout, mixLayout, TWO_LINES_BELOW, type LogoGrid } from '../logo/font';
+import { buildLogo, dockedLayout, moonLayout, TWO_LINES_BELOW, type LogoGrid } from '../logo/font';
 import * as S from './shaders';
 import { fullIntro, introStart, shortIntro } from './intro';
 import { clamp01, createJourney, giantMoon, mix, mixPose, moonPhase, smooth, type Pose } from './journey';
@@ -207,40 +207,38 @@ export function startStage(opts: StageOptions) {
   const particles = add(new Points(partGeo, material(S.particlesVert, S.particlesFrag, partU, AdditiveBlending)), 5);
 
   const ledU = {
-    uOrigin: { value: new Vector2() }, uPitch: { value: 8 }, uDpr: dprU,
-    uLight: { value: 0 }, uO1: { value: 0 }, uTime: timeU, uGlow: { value: 1 }, uCore: { value: 0.33 },
+    uOriginA: { value: new Vector2() }, uPitchA: { value: 8 }, uOriginB: { value: new Vector2() }, uPitchB: { value: 4 },
+    uMix: { value: 0 }, uDpr: dprU, uLight: { value: 0 }, uTime: timeU, uGlow: { value: 1 }, uCore: { value: 0.4 },
   };
-  const leds = add(new Points(new BufferGeometry(), material(S.ledVert, S.ledFrag, ledU, AdditiveBlending)), 6);
-
-  const cdU = discUniforms();
-  cdU.uMorph.value = 1;
-  cdU.uShift = { value: 0 }; // ses reflets suivent sa propre rotation
-  const cd = add(new Mesh(quad, material(S.discVert, S.discFrag, cdU)), 7);
+  // deux passes sur la même géométrie : derrière la Lune (le logo passe derrière elle en partant) et devant
+  const ledBackA = { value: 0 };
+  const ledFrontA = { value: 1 };
+  const ledsBack = add(new Points(new BufferGeometry(), material(S.ledVert, S.ledFrag, { ...ledU, uAlpha: ledBackA }, AdditiveBlending)), 1.5);
+  const leds = add(new Points(ledsBack.geometry, material(S.ledVert, S.ledFrag, { ...ledU, uAlpha: ledFrontA }, AdditiveBlending)), 6);
 
   /* --- logo LED --- */
-  let grid: LogoGrid | null = null;
+  const gridMoon = buildLogo(true); // sur la Lune : deux lignes, comme sur scène
+  let grid: LogoGrid | null = null; // logo réduit : une ligne, deux sur mobile
   function buildLeds(twoLines: boolean) {
     grid = buildLogo(twoLines);
     const n = grid.dots.length;
     const g = new BufferGeometry();
-    const gridAttr = new Float32Array(n * 2);
-    const delay = new Float32Array(n);
-    const kind = new Float32Array(n);
+    const gridA = new Float32Array(n * 2);
+    const gridB = new Float32Array(n * 2);
     const rnd = new Float32Array(n);
     grid.dots.forEach((d, i) => {
-      gridAttr[i * 2] = d.x;
-      gridAttr[i * 2 + 1] = d.y;
-      delay[i] = d.delay;
-      kind[i] = d.kind;
+      gridA[i * 2] = gridMoon.dots[i].x;
+      gridA[i * 2 + 1] = gridMoon.dots[i].y;
+      gridB[i * 2] = d.x;
+      gridB[i * 2 + 1] = d.y;
       rnd[i] = Math.random();
     });
     g.setAttribute('position', new BufferAttribute(new Float32Array(n * 3), 3));
-    g.setAttribute('aGrid', new BufferAttribute(gridAttr, 2));
-    g.setAttribute('aDelay', new BufferAttribute(delay, 1));
-    g.setAttribute('aKind', new BufferAttribute(kind, 1));
+    g.setAttribute('aGridA', new BufferAttribute(gridA, 2));
+    g.setAttribute('aGridB', new BufferAttribute(gridB, 2));
     g.setAttribute('aRand', new BufferAttribute(rnd, 1));
     leds.geometry.dispose();
-    leds.geometry = g;
+    leds.geometry = ledsBack.geometry = g;
   }
 
   function resize() {
@@ -266,8 +264,6 @@ export function startStage(opts: StageOptions) {
   const intro = introStart();
   const journey = createJourney(scroller);
   let j = 0; // position lissée dans le voyage
-  let flip = 0; // rotation du CD du logo sur lui-même
-  let lastScroll = scroller.scrollTop;
   let time = 0;
 
   const place = (mesh: Mesh, p: Pose, extent: number, squash = 1) => {
@@ -288,61 +284,46 @@ export function startStage(opts: StageOptions) {
     smokeU.uTime.value = time;
     shiftU.value = time * 0.12 + scrollTop * 0.0025;
 
-    /* logo : grand et centré → réduit en haut à gauche */
-    const dock = smooth(j / 0.55);
-    const lay = mixLayout(heroLayout(grid, w, h), dockedLayout(grid), dock);
-    const slot = (i: 0 | 1): Pose => ({
-      x: lay.x + grid!.slots[i].x * lay.pitch - w / 2,
-      y: h / 2 - (lay.y + grid!.slots[i].y * lay.pitch),
-      R: grid!.slotRadius * lay.pitch,
-    });
-    ledU.uOrigin.value.set(lay.x - w / 2, h / 2 - lay.y);
-    ledU.uPitch.value = lay.pitch;
-    ledU.uLight.value = intro.light;
-    ledU.uO1.value = intro.done ? smooth((j - 0.14) / 0.36) : 0;
-    const big = smooth((lay.pitch - 2.5) / 6);
-    ledU.uGlow.value = 0.2 + 0.8 * big;
-    ledU.uCore.value = mix(0.46, 0.4, big);
-
-    /* pose d'intro : au centre, puis dédoublée */
-    const center = { x: 0, y: h * 0.02 };
-    const Rc = Math.min(w, h) * (mobile ? 0.25 : 0.18);
-    // en se dédoublant, les deux disques rétrécissent juste assez pour tenir côte à côte dans l'écran
-    const pairR = Math.min(Rc, (w * 0.46) / 2.28);
-    const bump = (1 + 0.07 * Math.sin(Math.PI * clamp01(intro.split))) * mix(1, pairR / Rc, clamp01(intro.split));
-    const off = pairR * 1.28 * intro.split;
-
-    /* Lune : O n°1 → décor géant, phase selon la section */
-    const leave = smooth((j - 0.06) / 0.8);
-    const eclipse = clamp01(j - 3);
+    /* Lune : au centre de la bannière → décor géant, phase selon la section */
+    const heroPose: Pose = {
+      x: 0,
+      y: h * (mobile ? 0.1 : 0.08),
+      R: mobile ? Math.min(w * 0.42, h * 0.24) : Math.min(w, h) * 0.27,
+    };
     // la masse naît au centre et grossit au rythme où les particules s'y agglomèrent
     const grow = Math.pow(clamp01((intro.gather - S.GROW_T0) / (1 - S.GROW_T0)), S.GROW_EXP);
-    const moonPose = mixPose(
-      { x: center.x - off, y: center.y, R: Rc * bump * grow },
-      mixPose(slot(0), giantMoon(j, w, h, mobile), leave),
-      intro.settle,
-    );
+    const leave = smooth((j - 0.06) / 0.8);
+    const eclipse = clamp01(j - 3);
+    const moonPose = mixPose({ ...heroPose, R: heroPose.R * grow }, giantMoon(j, w, h, mobile), leave);
     place(moon, moonPose, S.DISC_HALO);
-    moonU.uMorph.value = intro.morph;
     moonU.uAlpha.value = intro.moonA;
-    moonU.uRot.value = intro.rot;
-    moonU.uBlur.value = intro.blur;
     moonU.uPhase.value = moonPhase(j);
-    moonU.uDim.value = mix(1, 0.82, leave) + 0.25 * eclipse;
+    // la Lune s'assombrit un peu sous les LED pour qu'on lise le nom, comme sur scène
+    moonU.uDim.value = mix(mix(1, 0.6, intro.light), 0.82, leave) + 0.25 * eclipse;
+    moonU.uIri.value = mix(mix(0.75, 0.5, intro.light), 0.75, leave);
     moonU.uGlow.value = mix(0.55, 0.3, leave);
     moonU.uLump.value = 1 - smooth(grow * 1.15);
     moon.visible = intro.moonA > 0.001 && grow > 0.001;
 
-    /* CD du logo : pivote sur lui-même dans le O n°2 */
-    if (intro.done) flip += dt * 1.25 + Math.abs(scrollTop - lastScroll) * 0.006;
-    lastScroll = scrollTop;
-    const c = Math.cos(flip);
-    place(cd, mixPose({ x: center.x + off, y: center.y, R: Rc * bump }, slot(1), intro.settle), S.DISC_HALO, Math.max(Math.abs(c), 0.04));
-    cdU.uAlpha.value = intro.cdA;
-    // irisé des deux côtés ; les reflets tournent avec le disque
-    cdU.uShift.value = flip * 1.3 + (c >= 0 ? 0 : 1.9) + shiftU.value;
-    cdU.uGlow.value = mix(0.5, 0.25, dock);
-    cd.visible = intro.cdA > 0.001;
+    /* logo : écrit sur la Lune → passe derrière elle → réduit en haut à gauche */
+    const dock = smooth(j / 0.55);
+    const onMoon = moonLayout(gridMoon, heroPose.x + w / 2, h / 2 - heroPose.y, heroPose.R);
+    const docked = dockedLayout(grid);
+    ledU.uOriginA.value.set(onMoon.x - w / 2, h / 2 - onMoon.y);
+    ledU.uPitchA.value = onMoon.pitch;
+    ledU.uOriginB.value.set(docked.x - w / 2, h / 2 - docked.y);
+    ledU.uPitchB.value = docked.pitch;
+    ledU.uMix.value = dock;
+    ledU.uLight.value = intro.light;
+    const pitch = mix(onMoon.pitch, docked.pitch, dock);
+    const big = smooth((pitch - 2.5) / 6);
+    ledU.uGlow.value = 0.2 + 0.8 * big;
+    ledU.uCore.value = mix(0.46, 0.4, big);
+    const arrived = smooth((dock - 0.8) / 0.2);
+    ledFrontA.value = Math.max(1 - smooth(j / 0.07), arrived);
+    ledBackA.value = 1 - arrived;
+    leds.visible = ledFrontA.value > 0.001;
+    ledsBack.visible = ledBackA.value > 0.001 && j > 0;
 
     /* éclipse : un CD passe devant la Lune */
     eclipseCd.visible = corona.visible = eclipse > 0.001;
@@ -363,14 +344,14 @@ export function startStage(opts: StageOptions) {
     particles.visible = intro.pAlpha > 0.001 && intro.burst < 0.999;
     if (particles.visible) {
       partU.uT.value = intro.gather;
-      partU.uRot.value = intro.pRot;
+      partU.uRot.value = 0;
       partU.uBurst.value = intro.burst;
       partU.uAlpha.value = intro.pAlpha;
-      partU.uRadius.value = Rc;
-      partU.uCenter.value.set(center.x, center.y);
+      partU.uRadius.value = heroPose.R;
+      partU.uCenter.value.set(heroPose.x, heroPose.y);
     }
 
-    smokeU.uAurora.value = mix(0.4, 0.75, intro.settle);
+    smokeU.uAurora.value = mix(0.4, 0.75, intro.light);
     starsU.uDrift.value = j * 0.06;
     // étoiles discrètes tant que les particules volent, pour qu'on voie bien ces dernières
     starsU.uAlpha.value = mix(0.25, 0.9, smooth((intro.gather - 0.85) / 0.15)) * Math.max(intro.moonA, intro.gather);

@@ -24,7 +24,7 @@ L'intro complète se joue à chaque chargement de la page. `?intro=short` force 
 | `src/styles.css` | Mise en page ; n'utilise que les variables CSS issues de `theme.ts`. |
 | `src/main.ts` | Démarrage : son, choix intro complète/courte, bascule en version statique. |
 | `src/audio.ts` | Musique de fond (bouton son en haut à droite + bouton « Écouter »). |
-| `src/logo/font.ts` | Logo LED : police matricielle 5×7, grille, emplacements des deux O, tailles. |
+| `src/logo/font.ts` | Logo LED : police matricielle 5×7, grille, disposition sur la Lune et logo réduit. |
 | `src/logo/svg.ts` | Logo en SVG pour la version statique. |
 | `src/gl/stage.ts` | Scène WebGL unique (Three.js) : objets, boucle de rendu, redimensionnement. |
 | `src/gl/shaders.ts` | Shaders : fumée, Lune, CD, couronne d'éclipse, particules, LED. |

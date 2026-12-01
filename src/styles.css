@@ -491,9 +491,9 @@ a:hover { text-decoration-color: var(--iri-1); }
 .static #logo-hero {
   display: block;
   position: absolute;
-  top: 43%;
+  top: 50%;
   left: 50%;
-  width: min(88vw, 1300px);
+  width: min(62vh, 70vw);
   transform: translate(-50%, -50%);
 }
 #logo-hero svg { display: block; width: 100%; filter: drop-shadow(0 0 6px rgb(var(--lavender-rgb) / 0.8)); }
@@ -511,7 +511,6 @@ a:hover { text-decoration-color: var(--iri-1); }
   .dates li { grid-template-columns: 5.6rem 1fr auto; gap: 0.7rem; }
   .listen { font-size: 1.1rem; }
   .mail { font-size: clamp(0.78rem, 4vw, 1rem); }
-  .static #logo-hero { top: 40%; }
 }
 
 @media (prefers-reduced-motion: reduce) {

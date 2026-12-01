@@ -325,16 +325,19 @@ void main(){
 /* ---------- LED du logo ---------- */
 
 export const ledVert = /* glsl */ `
-attribute vec2 aGrid;
-attribute float aDelay, aKind, aRand;
-uniform vec2 uOrigin;
-uniform float uPitch, uDpr, uLight, uO1, uTime;
+attribute vec2 aGridA, aGridB;   // A = sur la Lune (deux lignes), B = logo réduit
+attribute float aRand;
+uniform vec2 uOriginA, uOriginB;
+uniform float uPitchA, uPitchB, uMix, uDpr, uLight, uTime;
 varying float vI, vBody;
 float h1(float n){ return fract(sin(n * 127.1) * 43758.5453); }
 void main(){
-  vec2 pos = uOrigin + vec2(aGrid.x, -aGrid.y) * uPitch;
+  vec2 a = uOriginA + vec2(aGridA.x, -aGridA.y) * uPitchA;
+  vec2 b = uOriginB + vec2(aGridB.x, -aGridB.y) * uPitchB;
+  vec2 pos = mix(a, b, uMix);
+  float pitch = mix(uPitchA, uPitchB, uMix);
   // allumage façon néon : toutes partent ensemble, chacune clignote à son rythme puis se stabilise
-  float p = aKind < 0.5 ? uLight : uO1;
+  float p = uLight;
   float steadyAt = 0.3 + 0.65 * aRand;
   float tick = floor(uTime * (9.0 + 22.0 * h1(aRand * 7.3)));
   float chance = 0.2 + 0.65 * p / steadyAt;
@@ -345,14 +348,14 @@ void main(){
   vI = on * (1.0 + pop * 0.9) * twinkle;
   vBody = smoothstep(0.0, 0.06, p);
   gl_Position = projectionMatrix * modelViewMatrix * vec4(pos, 0.0, 1.0);
-  gl_PointSize = max(uPitch * 2.4, 2.6) * uDpr;
+  gl_PointSize = max(pitch * 2.4, 2.6) * uDpr;
 }
 `;
 
 export const ledFrag = /* glsl */ `
 precision mediump float;
 uniform vec3 cMoonWhite, cLavender, cSilver;
-uniform float uGlow, uCore;
+uniform float uGlow, uCore, uAlpha;
 varying float vI, vBody;
 void main(){
   if (vBody < 0.004) discard;
@@ -370,6 +373,6 @@ void main(){
   float halo = exp(-d * d * 4.0) * 0.5 * uGlow * (1.0 - smoothstep(0.7, 1.0, d)) * (1.0 - dome);
   lit += mix(cLavender, cMoonWhite, 0.35) * halo + cSilver * collar * 0.3 * uGlow;
   vec3 off = (cSilver * (0.05 + 0.1 * z) * dome + cMoonWhite * spec * 0.22 + cSilver * collar * 0.07) * uGlow;
-  gl_FragColor = vec4(off * vBody + lit * vI, 1.0);
+  gl_FragColor = vec4((off * vBody + lit * vI) * uAlpha, 1.0);
 }
 `;

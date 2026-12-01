@@ -21,8 +21,8 @@ function staticMode() {
   root.classList.add('static');
   const draw = () => {
     const twoLines = window.innerWidth < TWO_LINES_BELOW;
-    document.getElementById('logo-hero')!.innerHTML = logoSvg(twoLines, true);
-    document.getElementById('logo-small')!.innerHTML = logoSvg(twoLines, false);
+    document.getElementById('logo-hero')!.innerHTML = logoSvg(true); // sur la Lune : toujours deux lignes
+    document.getElementById('logo-small')!.innerHTML = logoSvg(twoLines);
   };
   draw();
   let wasTwoLines = window.innerWidth < TWO_LINES_BELOW;
