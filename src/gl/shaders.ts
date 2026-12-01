@@ -153,9 +153,12 @@ void main(){
   if (uReveal < 0.999) {
     vec2 dir = p / max(r, 1e-3);
     float n = vnoise(dir * 2.6 + uTime * 0.35 + 3.0) * 0.65 + vnoise(dir * 6.5 - uTime * 0.5) * 0.35;
-    float edge = uReveal * 1.45 * (0.7 + 0.42 * n);
-    front = exp(-pow((r - edge) / 0.07, 2.0)) * smoothstep(0.0, 0.04, uReveal) * (1.0 - smoothstep(0.85, 1.0, uReveal)) * disc;
-    disc *= 1.0 - smoothstep(edge - 0.05, edge, r);
+    // le bord avance en restant irrégulier, atteint le pourtour, puis ses creux se comblent : il se stabilise en cercle
+    float amp = 0.5 * (1.0 - smoothstep(0.7, 1.0, uReveal));
+    float edge = min(uReveal * 1.18, 1.0) * (1.0 - amp * (1.0 - n)) + aa;
+    float soft = mix(0.05, aa * 2.0, smoothstep(0.8, 1.0, uReveal));
+    front = exp(-pow((r - edge) / 0.07, 2.0)) * smoothstep(0.0, 0.04, uReveal) * (1.0 - smoothstep(0.88, 1.0, uReveal)) * disc;
+    disc *= 1.0 - smoothstep(edge - soft, edge, r);
   }
   float ang = atan(p.y, p.x);
 

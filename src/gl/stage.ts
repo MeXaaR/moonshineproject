@@ -286,7 +286,6 @@ export function startStage(opts: StageOptions) {
   const journey = createJourney(scroller);
   let j = 0; // position lissée dans le voyage
   let time = 0;
-  const RINGS = 5; // nombre de cercles de construction de la Lune
   let lag = 0; // progression du logo, en retard : sert à dessiner les traînées
 
   const place = (mesh: Mesh, p: Pose, extent: number, squash = 1) => {
@@ -314,9 +313,8 @@ export function startStage(opts: StageOptions) {
       // sur mobile, la Lune est bornée par la largeur de l'écran
       R: mobile ? Math.min(w * 0.47, h * 0.3) : Math.min(w * 0.4, h * 0.35),
     };
-    // la Lune se fabrique sur place, par cercles successifs : chaque cercle marque un léger temps d'arrêt
-    const build = clamp01((intro.gather - S.FLOW_IN) / (S.BUILD_END - S.FLOW_IN)) * RINGS;
-    const reveal = Math.min(1, (Math.floor(build) + smooth((build % 1) * 1.5)) / RINGS);
+    // la Lune se fabrique sur place, du centre vers le bord, d'un seul mouvement continu
+    const reveal = smooth(clamp01((intro.gather - S.FLOW_IN) / (S.BUILD_END - S.FLOW_IN)));
     const leave = smooth((j - 0.06) / 0.8);
     const eclipse = clamp01(j - 3);
     const moonPose = mixPose(heroPose, giantMoon(j, w, h, mobile), leave);
@@ -367,7 +365,7 @@ export function startStage(opts: StageOptions) {
     wisps.visible = intro.gather < 0.999;
     if (wisps.visible) {
       wispU.uT.value = intro.gather;
-      wispU.uFront.value = Math.min(reveal * 1.3, 1) * heroPose.R;
+      wispU.uFront.value = Math.min(reveal * 1.18, 1) * heroPose.R * 0.9;
       wispU.uCenter.value.set(heroPose.x, heroPose.y);
     }
 
