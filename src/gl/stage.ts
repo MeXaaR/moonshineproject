@@ -397,10 +397,11 @@ export function startStage(opts: StageOptions) {
     const eclipse = clamp01(j - 3);
     const moonPose = mixPose(heroPose, giantMoon(j, w, h, mobile), leave);
     place(moon, moonPose, S.DISC_HALO);
-    // intro Météore : la Lune part très sombre et s'éveille au fil des impacts
+    // intro Météore : la Lune est là dès le départ, à sa teinte et sa luminosité finales, mais lisse ;
+    // ce sont les impacts qui creusent les cratères (`awake` < 1 l'assombrirait au départ)
     const meteorOn = opts.intro === 'meteor' && !intro.done;
     hitU.value = meteorOn ? intro.hit : 2;
-    const awake = meteorOn ? smooth((intro.hit - 0.14) / 0.76) : 1;
+    const awake = 1;
     moonU.uAwake.value = awake;
     meteors.visible = meteorOn;
     if (meteorOn) {

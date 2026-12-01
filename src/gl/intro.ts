@@ -34,8 +34,8 @@ export function shortIntro(s: IntroState, onDone: () => void): gsap.core.Timelin
 }
 
 /**
- * Intro « Météore » (~6,6 s) : la Lune est déjà là, lisse et très sombre. Une pluie d'étoiles filantes,
- * venues de derrière la caméra, creuse ses cratères, l'illumine peu à peu et allume les LED une à une.
+ * Intro « Météore » (~6,6 s) : la Lune est déjà là, à sa teinte finale mais lisse, sans cratère ni nom.
+ * Une pluie d'étoiles filantes, venues de derrière la caméra, creuse ses cratères et allume les LED une à une.
  */
 export function meteorIntro(s: IntroState, onDone: () => void): gsap.core.Timeline {
   s.gather = 1;

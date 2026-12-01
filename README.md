@@ -16,7 +16,7 @@ L'intro se joue à chaque chargement de la page. Deux animations existent, à ch
 
 | Adresse | Animation |
 |---|---|
-| `/` ou `/?intro=meteor` | **Météore** : Lune lisse et sombre, pluie d'étoiles filantes qui creuse les cratères, l'illumine et allume les LED une à une. |
+| `/` ou `/?intro=meteor` | **Météore** : Lune déjà éclairée mais lisse, pluie d'étoiles filantes qui creuse les cratères et allume les LED une à une. |
 | `/?intro=waves` | **Waves** : effluves irisés qui construisent la Lune du centre vers le bord, puis le nom s'allume en néon. |
 | `/?intro=short` | Version courte (développement). |
 
