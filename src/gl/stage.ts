@@ -206,39 +206,59 @@ export function startStage(opts: StageOptions) {
   };
   const particles = add(new Points(partGeo, material(S.particlesVert, S.particlesFrag, partU, AdditiveBlending)), 5);
 
-  const ledU = {
+  const logoU = {
     uOriginA: { value: new Vector2() }, uPitchA: { value: 8 }, uOriginB: { value: new Vector2() }, uPitchB: { value: 4 },
-    uMix: { value: 0 }, uDpr: dprU, uLight: { value: 0 }, uTime: timeU, uGlow: { value: 1 }, uCore: { value: 0.4 },
+    uPushFrom: { value: new Vector2() }, uMix: { value: 0 }, uDpr: dprU, uLight: { value: 0 }, uTime: timeU,
   };
-  // deux passes sur la même géométrie : derrière la Lune (le logo passe derrière elle en partant) et devant
-  const ledBackA = { value: 0 };
-  const ledFrontA = { value: 1 };
-  const ledsBack = add(new Points(new BufferGeometry(), material(S.ledVert, S.ledFrag, { ...ledU, uAlpha: ledBackA }, AdditiveBlending)), 1.5);
-  const leds = add(new Points(ledsBack.geometry, material(S.ledVert, S.ledFrag, { ...ledU, uAlpha: ledFrontA }, AdditiveBlending)), 6);
+  const trailU = { ...logoU, uLag: { value: 0 }, uStep: { value: 0 } };
+  const ledU = { ...logoU, uGlow: { value: 1 }, uCore: { value: 0.4 }, uAlpha: { value: 1 } };
+  const trails = add(new Points(new BufferGeometry(), material(S.trailVert, S.trailFrag, trailU, AdditiveBlending)), 5.5);
+  const leds = add(new Points(new BufferGeometry(), material(S.ledVert, S.ledFrag, ledU, AdditiveBlending)), 6);
 
   /* --- logo LED --- */
+  const GHOSTS = lowPower ? 16 : 28; // copies de chaque LED qui dessinent sa traînée
   const gridMoon = buildLogo(true); // sur la Lune : deux lignes, comme sur scène
   let grid: LogoGrid | null = null; // logo réduit : une ligne, deux sur mobile
+  const letterRand = gridMoon.letters.map(() => [Math.random(), Math.random(), Math.random()]);
   function buildLeds(twoLines: boolean) {
     grid = buildLogo(twoLines);
-    const n = grid.dots.length;
-    const g = new BufferGeometry();
-    const gridA = new Float32Array(n * 2);
-    const gridB = new Float32Array(n * 2);
-    const rnd = new Float32Array(n);
-    grid.dots.forEach((d, i) => {
-      gridA[i * 2] = gridMoon.dots[i].x;
-      gridA[i * 2 + 1] = gridMoon.dots[i].y;
-      gridB[i * 2] = d.x;
-      gridB[i * 2 + 1] = d.y;
-      rnd[i] = Math.random();
-    });
-    g.setAttribute('position', new BufferAttribute(new Float32Array(n * 3), 3));
-    g.setAttribute('aGridA', new BufferAttribute(gridA, 2));
-    g.setAttribute('aGridB', new BufferAttribute(gridB, 2));
-    g.setAttribute('aRand', new BufferAttribute(rnd, 1));
+    const dock = grid;
+    const n = dock.dots.length;
+    const fill = (copies: number) => {
+      const g = new BufferGeometry();
+      const local = new Float32Array(n * copies * 2);
+      const cenA = new Float32Array(n * copies * 2);
+      const cenB = new Float32Array(n * copies * 2);
+      const let4 = new Float32Array(n * copies * 4);
+      const extra = new Float32Array(n * copies); // LED : hasard d'allumage ; traînée : retard 0..1
+      for (let c = 0; c < copies; c++) {
+        dock.dots.forEach((d, i) => {
+          const k = c * n + i;
+          const L = d.letter;
+          local[k * 2] = d.x - dock.letters[L].x;
+          local[k * 2 + 1] = d.y - dock.letters[L].y;
+          cenA[k * 2] = gridMoon.letters[L].x;
+          cenA[k * 2 + 1] = gridMoon.letters[L].y;
+          cenB[k * 2] = dock.letters[L].x;
+          cenB[k * 2 + 1] = dock.letters[L].y;
+          let4.set([...letterRand[L], L === 2 ? 1 : L === 1 ? 2 : 0], k * 4); // 2e O : poussé ; 1er O : pousse
+          extra[k] = copies === 1 ? Math.random() : (c + 1) / copies;
+        });
+      }
+      g.setAttribute('position', new BufferAttribute(new Float32Array(n * copies * 3), 3));
+      g.setAttribute('aLocal', new BufferAttribute(local, 2));
+      g.setAttribute('aCenA', new BufferAttribute(cenA, 2));
+      g.setAttribute('aCenB', new BufferAttribute(cenB, 2));
+      g.setAttribute('aLet', new BufferAttribute(let4, 4));
+      g.setAttribute(copies === 1 ? 'aRand' : 'aGhost', new BufferAttribute(extra, 1));
+      return g;
+    };
     leds.geometry.dispose();
-    leds.geometry = ledsBack.geometry = g;
+    trails.geometry.dispose();
+    leds.geometry = fill(1);
+    trails.geometry = fill(GHOSTS);
+    trailU.uStep.value = 1 / GHOSTS;
+    logoU.uPushFrom.value.set(dock.letters[1].x, dock.letters[1].y);
   }
 
   function resize() {
@@ -265,6 +285,7 @@ export function startStage(opts: StageOptions) {
   const journey = createJourney(scroller);
   let j = 0; // position lissée dans le voyage
   let time = 0;
+  let lag = 0; // progression du logo, en retard : sert à dessiner les traînées
 
   const place = (mesh: Mesh, p: Pose, extent: number, squash = 1) => {
     mesh.position.set(p.x, p.y, 0);
@@ -305,25 +326,23 @@ export function startStage(opts: StageOptions) {
     moonU.uLump.value = 1 - smooth(grow * 1.15);
     moon.visible = intro.moonA > 0.001 && grow > 0.001;
 
-    /* logo : écrit sur la Lune → passe derrière elle → réduit en haut à gauche */
-    const dock = smooth(j / 0.55);
+    /* logo : écrit sur la Lune → chaque lettre file à sa façon vers le coin haut gauche, en laissant une traînée */
+    const fly = clamp01(j / 0.55);
+    lag += (fly - lag) * (1 - Math.exp(-dt * 5));
+    if (Math.abs(fly - lag) < 0.0005) lag = fly;
     const onMoon = moonLayout(gridMoon, heroPose.x + w / 2, h / 2 - heroPose.y, heroPose.R);
     const docked = dockedLayout(grid);
-    ledU.uOriginA.value.set(onMoon.x - w / 2, h / 2 - onMoon.y);
-    ledU.uPitchA.value = onMoon.pitch;
-    ledU.uOriginB.value.set(docked.x - w / 2, h / 2 - docked.y);
-    ledU.uPitchB.value = docked.pitch;
-    ledU.uMix.value = dock;
-    ledU.uLight.value = intro.light;
-    const pitch = mix(onMoon.pitch, docked.pitch, dock);
-    const big = smooth((pitch - 2.5) / 6);
+    logoU.uOriginA.value.set(onMoon.x - w / 2, h / 2 - onMoon.y);
+    logoU.uPitchA.value = onMoon.pitch;
+    logoU.uOriginB.value.set(docked.x - w / 2, h / 2 - docked.y);
+    logoU.uPitchB.value = docked.pitch;
+    logoU.uMix.value = fly;
+    logoU.uLight.value = intro.light;
+    trailU.uLag.value = lag;
+    trails.visible = lag !== fly;
+    const big = smooth((mix(onMoon.pitch, docked.pitch, smooth(fly)) - 2.5) / 6);
     ledU.uGlow.value = 0.2 + 0.8 * big;
     ledU.uCore.value = mix(0.46, 0.4, big);
-    const arrived = smooth((dock - 0.8) / 0.2);
-    ledFrontA.value = Math.max(1 - smooth(j / 0.07), arrived);
-    ledBackA.value = 1 - arrived;
-    leds.visible = ledFrontA.value > 0.001;
-    ledsBack.visible = ledBackA.value > 0.001 && j > 0;
 
     /* éclipse : un CD passe devant la Lune */
     eclipseCd.visible = corona.visible = eclipse > 0.001;

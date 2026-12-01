@@ -324,18 +324,54 @@ void main(){
 
 /* ---------- LED du logo ---------- */
 
+/**
+ * Trajet d'une LED entre la Lune (A) et le logo réduit (B). Chaque lettre part à son moment,
+ * suit sa propre course un peu folle, en tournant sur elle-même, puis se range.
+ * Les deux O de MOON : le premier arrivé se gare à la place de gauche, le second le pousse à droite.
+ */
+const LOGO_MOTION = /* glsl */ `
+attribute vec2 aLocal;        // position de la LED dans sa lettre (unités grille, depuis le centre de la lettre)
+attribute vec2 aCenA, aCenB;  // centre de la lettre : sur la Lune / dans le logo réduit
+attribute vec4 aLet;          // x : départ, y z : hasards de la lettre, w : 0 normale, 1 O poussé, 2 O qui pousse
+uniform vec2 uOriginA, uOriginB, uPushFrom;
+uniform float uPitchA, uPitchB;
+float gFlight;   // 0 quand la lettre est posée (au départ ou à l'arrivée), 1 en plein vol
+vec3 logoPos(float p){
+  float flag = aLet.w;
+  float start = flag > 1.5 ? 0.4 : flag > 0.5 ? 0.0 : 0.02 + aLet.x * 0.3;
+  float dur = flag > 1.5 ? 0.5 : 0.55;
+  float t = clamp((p - start) / dur, 0.0, 1.0);
+  float e = t * t * (3.0 - 2.0 * t);
+  vec2 cenB = aCenB;
+  if (flag > 0.5 && flag < 1.5) {
+    float k = clamp((p - 0.84) / 0.16, 0.0, 1.0);
+    k = k * k * (3.0 - 2.0 * k);
+    cenB = mix(uPushFrom, aCenB, k + 0.16 * sin(3.14159 * k) * k);   // poussé, avec un petit rebond
+  }
+  vec2 ca = uOriginA + vec2(aCenA.x, -aCenA.y) * uPitchA;
+  vec2 cb = uOriginB + vec2(cenB.x, -cenB.y) * uPitchB;
+  float pitch = mix(uPitchA, uPitchB, e);
+  float env = sin(3.14159 * t);
+  gFlight = env;
+  vec2 wob = vec2(
+    sin(t * (5.0 + 4.0 * aLet.y) + aLet.y * 40.0) + 0.5 * sin(t * 13.0 + aLet.z * 30.0),
+    cos(t * (4.0 + 5.0 * aLet.z) + aLet.z * 50.0) + 0.5 * cos(t * 11.0 + aLet.y * 20.0));
+  vec2 c = mix(ca, cb, e) + wob * env * length(cb - ca) * 0.15;
+  float th = env * (aLet.y - 0.5) * 5.0 * sin(t * 6.0 + aLet.z * 10.0);
+  vec2 l = vec2(aLocal.x, -aLocal.y) * pitch;
+  float cs = cos(th), sn = sin(th);
+  return vec3(c + vec2(cs * l.x - sn * l.y, sn * l.x + cs * l.y), pitch);
+}
+`;
+
 export const ledVert = /* glsl */ `
-attribute vec2 aGridA, aGridB;   // A = sur la Lune (deux lignes), B = logo réduit
 attribute float aRand;
-uniform vec2 uOriginA, uOriginB;
-uniform float uPitchA, uPitchB, uMix, uDpr, uLight, uTime;
+uniform float uMix, uDpr, uLight, uTime;
 varying float vI, vBody;
+${LOGO_MOTION}
 float h1(float n){ return fract(sin(n * 127.1) * 43758.5453); }
 void main(){
-  vec2 a = uOriginA + vec2(aGridA.x, -aGridA.y) * uPitchA;
-  vec2 b = uOriginB + vec2(aGridB.x, -aGridB.y) * uPitchB;
-  vec2 pos = mix(a, b, uMix);
-  float pitch = mix(uPitchA, uPitchB, uMix);
+  vec3 lp = logoPos(uMix);
   // allumage façon néon : toutes partent ensemble, chacune clignote à son rythme puis se stabilise
   float p = uLight;
   float steadyAt = 0.3 + 0.65 * aRand;
@@ -347,8 +383,41 @@ void main(){
   float twinkle = 0.93 + 0.07 * sin(uTime * 2.6 + aRand * 50.0);
   vI = on * (1.0 + pop * 0.9) * twinkle;
   vBody = smoothstep(0.0, 0.06, p);
-  gl_Position = projectionMatrix * modelViewMatrix * vec4(pos, 0.0, 1.0);
-  gl_PointSize = max(pitch * 2.4, 2.6) * uDpr;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(lp.xy, 0.0, 1.0);
+  gl_PointSize = max(lp.z * 2.4, 2.6) * uDpr;
+}
+`;
+
+/** Traînées irisées laissées par les lettres en vol : copies de chaque LED, en retard sur le trajet. */
+export const trailVert = /* glsl */ `
+attribute float aGhost;   // 0 = collé à la LED, 1 = le plus en retard
+uniform float uMix, uLag, uDpr, uTime, uLight, uStep;
+varying vec4 vCol;
+${LOGO_MOTION}
+${IRI}
+void main(){
+  vec3 head = logoPos(uMix);
+  vec3 lp = logoPos(mix(uMix, uLag, aGhost));
+  float flying = smoothstep(0.02, 0.3, gFlight);   // les copies encore posées ne s'empilent pas en tache blanche
+  // rien sous la LED elle-même : la traînée ne commence qu'à distance, sinon les copies s'empilent en blanc
+  float away = smoothstep(head.z * 0.8, head.z * 4.0, distance(lp.xy, head.xy));
+  // là où la lettre va lentement, les copies se serrent : on les atténue d'autant pour garder une traînée régulière
+  vec3 next = logoPos(mix(uMix, uLag, aGhost + uStep));
+  float spread = clamp(distance(lp.xy, next.xy) / (lp.z * 1.6), 0.0, 1.0);
+  float a = pow(1.0 - aGhost, 1.3) * away * flying * spread * uLight;
+  vCol = vec4(iri(aLet.y * 2.0 + aGhost * 0.7 + uTime * 0.06), a);
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(lp.xy, 0.0, 1.0);
+  gl_PointSize = max(lp.z * (3.6 + 3.0 * aGhost), 4.0) * uDpr;
+}
+`;
+
+export const trailFrag = /* glsl */ `
+precision mediump float;
+varying vec4 vCol;
+void main(){
+  if (vCol.a < 0.004) discard;
+  float d = length(gl_PointCoord - 0.5) * 2.0;
+  gl_FragColor = vec4(vCol.rgb * exp(-d * d * 3.5) * (1.0 - smoothstep(0.75, 1.0, d)) * vCol.a * 0.2, 1.0);
 }
 `;
 

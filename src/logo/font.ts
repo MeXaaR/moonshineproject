@@ -26,8 +26,12 @@ export interface Dot {
   /** colonne / ligne dans la grille (unités = pas entre deux LED) */
   x: number;
   y: number;
+  /** rang de la lettre dans « MOONSHINEPROJECT » */
+  letter: number;
 }
 export interface LogoGrid {
+  /** centre de chaque lettre (unités grille) */
+  letters: { x: number; y: number }[];
   /** même ordre de LED en une ou deux lignes : on peut passer d'une disposition à l'autre */
   dots: Dot[];
   cols: number;
@@ -42,19 +46,22 @@ export function buildLogo(twoLines: boolean): LogoGrid {
   const cols = twoLines ? Math.max(...widths) : widths[0] + WORD_GAP + widths[1];
   const rows = twoLines ? ROWS * 2 + LINE_GAP : ROWS;
   const dots: Dot[] = [];
+  const letters: { x: number; y: number }[] = [];
   WORDS.forEach((word, w) => {
     let x0 = twoLines ? Math.round((cols - widths[w]) / 2) : w === 0 ? 0 : widths[0] + WORD_GAP;
     const y0 = twoLines ? w * (ROWS + LINE_GAP) : 0;
     for (const ch of word) {
+      const letter = letters.length;
+      letters.push({ x: x0 + (GLYPHS[ch][0].length - 1) / 2, y: y0 + (ROWS - 1) / 2 });
       GLYPHS[ch].forEach((row, y) =>
         [...row].forEach((bit, x) => {
-          if (bit === '1') dots.push({ x: x0 + x, y: y0 + y });
+          if (bit === '1') dots.push({ x: x0 + x, y: y0 + y, letter });
         }),
       );
       x0 += GLYPHS[ch][0].length + 1;
     }
   });
-  return { dots, cols, rows, twoLines };
+  return { dots, letters, cols, rows, twoLines };
 }
 
 export interface LogoLayout {
