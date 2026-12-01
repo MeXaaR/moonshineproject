@@ -35,9 +35,11 @@ export const smokeFrag = /* glsl */ `
 precision highp float;
 uniform float uTime;
 uniform vec2 uRes;
-uniform vec3 cNight, cIndigo, cBlueViolet, cStageViolet;
+uniform float uShift, uAurora;
+uniform vec3 cNight, cIndigo, cBlueViolet, cStageViolet, cMoonWhite;
 varying vec2 vUv;
 ${NOISE}
+${IRI}
 void main(){
   vec2 p = (vUv - 0.5) * vec2(uRes.x / uRes.y, 1.0) * 1.7;
   float t = uTime * 0.035;
@@ -48,6 +50,18 @@ void main(){
   col = mix(col, cIndigo, smoothstep(0.25, 0.8, f) * 0.95);
   col = mix(col, cBlueViolet, smoothstep(0.42, 0.95, f * g * 1.9) * 0.55);
   col += cStageViolet * pow(f, 2.6) * g * 0.7;
+  // aurore irisée : reflets de CD projetés, en voiles qui ondulent en permanence
+  float ta = uTime * 0.07;
+  float wx = p.x * 1.25 + p.y * 0.35
+    + 0.95 * vnoise(vec2(p.x * 0.8 + ta, p.y * 0.55 - ta * 0.6))
+    + 0.32 * vnoise(p * 2.3 + vec2(-ta * 1.7, ta));
+  float veil = vnoise(vec2(wx * 4.2, p.y * 0.45 + ta * 0.9));
+  float thread = vnoise(vec2(wx * 13.0 + 3.0, p.y * 0.8 - ta * 1.4));
+  float hair = vnoise(vec2(wx * 34.0 + 8.0, p.y * 1.1 + ta * 2.0));
+  float cur = pow(smoothstep(0.45, 0.95, veil * 0.55 + thread * 0.38 + hair * 0.22), 2.0);
+  float env = smoothstep(0.16, 0.6, vnoise(p * 0.55 + vec2(-ta * 0.6, ta * 0.35) + 11.0));
+  vec3 ac = iri(wx * 0.42 + p.y * 0.22 + uTime * 0.015 + uShift * 0.5);
+  col += (ac * cur + cMoonWhite * pow(cur, 3.0) * 0.35) * env * uAurora;
   vec2 v = vUv - 0.5;
   col *= 1.0 - dot(v, v) * 1.25;
   col += (hash(gl_FragCoord.xy + uTime) - 0.5) / 160.0; // anti-banding
@@ -67,28 +81,31 @@ void main(){
   vec2 sp = p * (1.0 + 0.3 * r * r);
   float m = fbm(sp * 1.5 + 3.1, 5);
   float m2 = fbm(sp * 3.4 + m * 2.2 + 9.0, 5);
-  float fine = fbm(sp * 9.0 + 4.0, 5);
-  float maria = smoothstep(0.46, 0.63, m);
-  float A = 0.5 + 0.42 * fine + 0.2 * m2;
-  float h = 0.5 + 0.22 * (fine - 0.5) - 0.08 * maria;
-  for (int i = 0; i < 26; i++) {
+  float fine = fbm(sp * 14.0 + 4.0, 5);
+  // coups de pinceau de la Lune peinte : bruit étiré, tordu par le relief
+  float brush = fbm(vec2(sp.x * 5.0, sp.y * 26.0) + vec2(m2 * 9.0, m * 14.0), 4);
+  float maria = smoothstep(0.5, 0.68, m) * 0.6;
+  float A = 0.62 + 0.3 * (fine - 0.5) + 0.24 * (brush - 0.5) + 0.16 * (m2 - 0.5);
+  float h = 0.5 + 0.2 * (fine - 0.5) + 0.16 * (brush - 0.5) - 0.06 * maria;
+  for (int i = 0; i < 96; i++) {
     float fi = float(i);
-    vec2 c = (vec2(hash(vec2(fi, 1.7)), hash(vec2(fi, 9.2))) * 2.0 - 1.0) * 0.86;
+    float ca = hash(vec2(fi, 1.7)) * 6.28318;
+    vec2 c = sqrt(hash(vec2(fi, 9.2))) * 0.93 * vec2(cos(ca), sin(ca));
     float k = hash(vec2(fi, 4.4));
-    float rad = 0.022 + 0.12 * k * k * k;
+    float rad = 0.011 + 0.135 * k * k * k * k;
     float d = length(sp - c) / rad;
-    float bowl = 1.0 - smoothstep(0.0, 1.0, d);
-    float rim = exp(-pow((d - 1.0) * 4.5, 2.0));
-    h += rim * 0.2 - bowl * 0.26;
-    A += rim * 0.26 - bowl * 0.2;
-    // éjectas clairs autour de quelques grands cratères
-    float rays = step(0.72, k) * pow(abs(sin(atan(sp.y - c.y, sp.x - c.x) * 7.0 + fi)), 9.0) * exp(-max(d - 1.0, 0.0) * 0.55) * step(1.0, d);
-    A += rays * 0.14;
+    if (d > 3.5) continue;
+    float bowl = 1.0 - smoothstep(0.0, 0.85, d);
+    float rim = exp(-pow((d - 1.0) * 3.4, 2.0));          // bourrelet épais, façon papier mâché
+    float peak = step(0.8, k) * exp(-d * d * 30.0);       // piton central des grands cratères
+    h += rim * 0.26 - bowl * 0.32 + peak * 0.12;
+    A += rim * 0.2 - bowl * 0.17 + peak * 0.1;
+    float rays = step(0.86, k) * pow(abs(sin(atan(sp.y - c.y, sp.x - c.x) * 7.0 + fi)), 9.0) * exp(-max(d - 1.0, 0.0) * 0.55) * step(1.0, d);
+    A += rays * 0.12;
   }
-  vec3 high = mix(cLavender, cMoonWhite, clamp(A, 0.0, 1.0));
-  high = mix(high, cSilver, 0.18 * m2);
-  vec3 low = mix(mix(cBlueViolet, cStageViolet, clamp(m2 * 1.2, 0.0, 1.0)), cLavender, 0.28) * (0.8 + 0.55 * fine);
-  vec3 col = mix(high, low, maria * 0.8);
+  vec3 high = mix(mix(cLavender, cMoonWhite, clamp(A, 0.0, 1.0)), cSilver * clamp(A + 0.25, 0.0, 1.0), 0.4);
+  vec3 low = mix(mix(cBlueViolet, cStageViolet, clamp(m2 * 1.2, 0.0, 1.0)), cLavender, 0.4) * (0.8 + 0.5 * fine);
+  vec3 col = mix(high, low, maria);
   gl_FragColor = vec4(col, clamp(h, 0.0, 1.0));
 }
 `;
@@ -116,8 +133,12 @@ uniform float uDark;    // CD en contre-jour (éclipse)
 uniform float uFace;    // 1 = face irisée, 0 = face argent
 uniform float uGlow;
 uniform float uTexel;
+uniform float uTime;
+uniform float uIri;     // reflets irisés mouvants sur la Lune
+uniform float uLump;    // contour irrégulier pendant l'agglomération (1 → 0)
 uniform vec3 cNight, cIndigo, cLavender, cSilver, cMoonWhite;
 varying vec2 vUv;
+${NOISE}
 ${IRI}
 vec2 rot(vec2 p, float a){ float c = cos(a), s = sin(a); return vec2(c * p.x - s * p.y, s * p.x + c * p.y); }
 
@@ -125,15 +146,18 @@ void main(){
   vec2 p = (vUv * 2.0 - 1.0) * ${DISC_HALO.toFixed(1)};
   float r = length(p);
   float aa = fwidth(r) * 1.1 + 1e-4;
-  float disc = 1.0 - smoothstep(1.0 - aa, 1.0 + aa, r);
+  float rE = r;
+  if (uLump > 0.001) rE = r / (1.0 + uLump * (vnoise(p / max(r, 1e-3) * 2.4 + 3.0 + uTime * 0.4) - 0.5) * 0.6);
+  float disc = 1.0 - smoothstep(1.0 - aa, 1.0 + aa, rE);
   float ang = atan(p.y, p.x);
 
   vec3 moonCol = vec3(0.0);
   if (uMorph < 0.999) {
     vec2 q = rot(p, -uRot);
     vec4 t = texture2D(uMap, q * 0.5 + 0.5);
-    float z = sqrt(max(0.0, 1.0 - r * r));
-    vec3 n = vec3(p, z);
+    vec2 pn = p * (rE / max(r, 1e-4));
+    float z = sqrt(max(0.0, 1.0 - rE * rE));
+    vec3 n = vec3(pn, z);
     if (uBlur > 0.001) {
       vec4 acc = t;
       for (int i = 1; i < 8; i++) acc += texture2D(uMap, rot(q, float(i) * 0.7854 * uBlur) * 0.5 + 0.5);
@@ -141,7 +165,7 @@ void main(){
     } else {
       float hx = texture2D(uMap, (q + vec2(uTexel, 0.0)) * 0.5 + 0.5).a - t.a;
       float hy = texture2D(uMap, (q + vec2(0.0, uTexel)) * 0.5 + 0.5).a - t.a;
-      n = normalize(n - vec3(rot(vec2(hx, hy), uRot), 0.0) * 5.0);
+      n = normalize(n - vec3(rot(vec2(hx, hy), uRot), 0.0) * 7.0);
     }
     vec3 L = normalize(vec3(sin(uPhase), 0.1, cos(uPhase)));
     float nl = dot(n, L);
@@ -149,6 +173,15 @@ void main(){
     float limb = mix(0.62, 1.0, sqrt(z));
     vec3 shade = cIndigo * (0.3 + 0.55 * t.rgb) * limb;          // lumière cendrée
     vec3 sun = t.rgb * limb * (0.7 + 0.42 * clamp(nl, 0.0, 1.0)) * uDim;
+    if (uIri > 0.001) {
+      // lumières de scène : bandes irisées qui glissent sur la Lune, jamais immobiles
+      float tt = uTime * 0.12;
+      float wv = vnoise(vec2(p.x * 1.3 + tt, p.y * 1.1 - tt * 0.7));
+      vec3 ic = iri(p.y * 0.55 + wv * 0.9 + uShift * 0.6);
+      float streak = pow(vnoise(vec2(p.x * 2.2 - tt * 1.4 + wv * 2.0, p.y * 5.0 + tt * 2.0)), 2.0);
+      float k = uIri * (0.35 + 0.65 * streak);
+      sun = mix(sun, sun * ic * 1.6, k) + ic * streak * streak * 0.24 * uIri * limb;
+    }
     moonCol = mix(shade, sun, lit);
   }
 
@@ -212,9 +245,12 @@ void main(){
 
 /* ---------- particules de l'intro ---------- */
 
+export const GROW_T0 = 0.3;   // part de l'intro où les particules volent avant que la masse naisse
+export const GROW_EXP = 0.6;  // rayon de la masse = progression ^ GROW_EXP
+
 export const particlesVert = /* glsl */ `
 attribute vec2 aStart;   // point de départ sur les bords (-1..1, un peu au-delà)
-attribute vec2 aTarget;  // cible dans le disque unité
+attribute vec2 aTarget;  // point d'arrivée dans le disque unité
 attribute vec4 aRand;
 uniform float uT, uRot, uBurst, uAlpha, uDpr, uRadius, uTime;
 uniform vec2 uHalf, uCenter;
@@ -223,22 +259,28 @@ varying float vA;
 varying vec3 vCol;
 ${IRI}
 void main(){
-  float pr = clamp((uT - aRand.x * 0.42) / 0.58, 0.0, 1.0);
-  float e = pr * pr * (3.0 - 2.0 * pr);
+  float dust = step(0.88, aRand.y);                 // poussière qui reste en orbite, éjectée par la rotation
+  float rho = length(aTarget);
+  // la particule se pose pile quand le bord de la masse qui grossit atteint son rayon
+  float arrive = ${GROW_T0.toFixed(2)} + ${(1 - GROW_T0).toFixed(2)} * mix(pow(rho, ${(1 / GROW_EXP).toFixed(4)}), aRand.x, dust);
+  float D = min(arrive, 0.24 + 0.12 * aRand.x);
+  float pr = clamp((uT - (arrive - D)) / D, 0.0, 1.0);
+  float e = pow(pr, 1.6);                           // chute qui accélère vers la masse
   vec2 s = aStart * uHalf - uCenter;
   float r0 = length(s), a0 = atan(s.y, s.x);
   vec2 tg = aTarget * uRadius;
-  float r1 = length(tg), a1 = atan(tg.y, tg.x);
-  float travel = (a0 - a1) + 6.28318 * (1.0 + floor(aRand.y * 2.0));   // toujours dans le même sens
-  float ang = a1 + pow(1.0 - e, 1.35) * travel + uRot;
-  float rr = mix(r0, r1, pow(e, 0.85));
-  rr += sin(uTime * 2.0 + aRand.z * 30.0) * 1.5 * e;
+  float r1 = mix(length(tg), (1.1 + 0.35 * aRand.z) * uRadius, dust);
+  float a1 = atan(tg.y, tg.x);
+  float travel = (a0 - a1) + 6.28318;               // toujours dans le même sens
+  float ang = a1 + pow(1.0 - pr, 1.25) * travel + dust * (uRot + uTime * 0.5);
+  float rr = mix(r0, r1, e);
   rr *= 1.0 + uBurst * (0.5 + aRand.z * 4.0);
   vec2 pos = uCenter + rr * vec2(cos(ang), sin(ang));
   gl_Position = projectionMatrix * modelViewMatrix * vec4(pos, 0.0, 1.0);
-  gl_PointSize = (1.3 + aRand.w * 2.4) * uDpr * (1.0 + (1.0 - e) * 0.9);
-  vA = uAlpha * smoothstep(0.0, 0.12, pr) * (0.35 + 0.65 * aRand.z) * pow(1.0 - uBurst, 1.5);
-  vCol = aRand.y > 0.86 ? iri(aRand.x * 3.0) : mix(cLavender, cMoonWhite, aRand.w);
+  gl_PointSize = (2.4 + aRand.w * 4.2) * uDpr * (1.0 + (1.0 - e) * 0.5);
+  float absorbed = mix(1.0 - smoothstep(0.9, 1.0, pr), 1.0, dust);
+  vA = uAlpha * smoothstep(0.0, 0.1, pr) * absorbed * (0.65 + 0.35 * aRand.z) * pow(1.0 - uBurst, 1.5);
+  vCol = fract(aRand.x * 7.0) > 0.8 ? iri(aRand.x * 3.0) : mix(cLavender, cMoonWhite, aRand.w);
 }
 `;
 
@@ -287,14 +329,21 @@ attribute vec2 aGrid;
 attribute float aDelay, aKind, aRand;
 uniform vec2 uOrigin;
 uniform float uPitch, uDpr, uLight, uO1, uTime;
-varying float vI;
+varying float vI, vBody;
+float h1(float n){ return fract(sin(n * 127.1) * 43758.5453); }
 void main(){
   vec2 pos = uOrigin + vec2(aGrid.x, -aGrid.y) * uPitch;
-  float k = (aKind < 0.5 ? uLight : uO1) * 1.14 - aDelay - 0.02;
-  float on = smoothstep(0.0, 0.012, k);
-  float flash = exp(-max(k, 0.0) * 16.0);
-  float twinkle = 0.92 + 0.08 * sin(uTime * 2.6 + aRand * 50.0);
-  vI = on * (1.0 + flash * 1.6) * twinkle;
+  // allumage façon néon : toutes partent ensemble, chacune clignote à son rythme puis se stabilise
+  float p = aKind < 0.5 ? uLight : uO1;
+  float steadyAt = 0.3 + 0.65 * aRand;
+  float tick = floor(uTime * (9.0 + 22.0 * h1(aRand * 7.3)));
+  float chance = 0.2 + 0.65 * p / steadyAt;
+  float fl = step(1.0 - chance, h1(tick * 0.731 + aRand * 91.7)) * (0.4 + 0.6 * h1(tick * 1.37 + aRand * 13.0));
+  float on = p <= 0.0 ? 0.0 : (p >= steadyAt ? 1.0 : fl);
+  float pop = step(steadyAt, p) * exp(-(p - steadyAt) * 14.0);
+  float twinkle = 0.93 + 0.07 * sin(uTime * 2.6 + aRand * 50.0);
+  vI = on * (1.0 + pop * 0.9) * twinkle;
+  vBody = smoothstep(0.0, 0.06, p);
   gl_Position = projectionMatrix * modelViewMatrix * vec4(pos, 0.0, 1.0);
   gl_PointSize = max(uPitch * 2.4, 2.6) * uDpr;
 }
@@ -302,15 +351,25 @@ void main(){
 
 export const ledFrag = /* glsl */ `
 precision mediump float;
-uniform vec3 cMoonWhite, cLavender;
+uniform vec3 cMoonWhite, cLavender, cSilver;
 uniform float uGlow, uCore;
-varying float vI;
+varying float vI, vBody;
 void main(){
-  if (vI < 0.004) discard;
-  float d = length(gl_PointCoord - 0.5) * 2.0;
-  float core = 1.0 - smoothstep(uCore - 0.13, uCore, d);
-  float glow = exp(-d * d * 5.0) * 0.4 * uGlow * (1.0 - smoothstep(0.7, 1.0, d));
-  vec3 col = cMoonWhite * core + mix(cLavender, cMoonWhite, 0.35) * glow;
-  gl_FragColor = vec4(col, vI);
+  if (vBody < 0.004) discard;
+  vec2 uv = (gl_PointCoord - 0.5) * 2.0;
+  float d = length(uv);
+  // petite LED en volume : dôme bombé, reflet, collerette, halo
+  float q = d / uCore;
+  float dome = 1.0 - smoothstep(0.9, 1.0, q);
+  float z = sqrt(max(0.0, 1.0 - q * q));
+  vec3 n = vec3(uv / uCore, z);
+  float spec = pow(max(dot(n, normalize(vec3(-0.45, -0.55, 0.7))), 0.0), 18.0) * dome;
+  float collar = smoothstep(0.95, 1.05, q) * (1.0 - smoothstep(1.2, 1.32, q));
+  vec3 lens = mix(cLavender * 0.55, cMoonWhite, z * z * z) * (0.3 + 0.7 * z * z);   // cœur blanc, bord teinté et sombre
+  vec3 lit = lens * dome + cMoonWhite * spec * 0.6;
+  float halo = exp(-d * d * 4.0) * 0.5 * uGlow * (1.0 - smoothstep(0.7, 1.0, d)) * (1.0 - dome);
+  lit += mix(cLavender, cMoonWhite, 0.35) * halo + cSilver * collar * 0.3 * uGlow;
+  vec3 off = (cSilver * (0.05 + 0.1 * z) * dome + cMoonWhite * spec * 0.22 + cSilver * collar * 0.07) * uGlow;
+  gl_FragColor = vec4(off * vBody + lit * vI, 1.0);
 }
 `;

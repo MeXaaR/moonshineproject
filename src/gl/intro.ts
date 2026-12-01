@@ -2,7 +2,7 @@ import gsap from 'gsap';
 
 /** Paramètres animés par l'intro et lus à chaque image par la scène. */
 export interface IntroState {
-  gather: number; // particules : bords → disque
+  gather: number; // particules : bords → masse qui grossit jusqu'à la Lune
   pAlpha: number;
   pRot: number;
   burst: number; // particules éjectées par la rotation
@@ -25,27 +25,28 @@ export const introStart = (): IntroState => ({
 const TAU = Math.PI * 2;
 
 /**
- * Intro complète (~5,3 s) :
- * particules → tourbillon → Lune → rotation de plus en plus rapide → CD irisé
- * → dédoublement Lune + CD → descente dans les deux O → LED.
+ * Intro complète (~6,5 s) :
+ * particules venues de partout → elles s'agglomèrent en une masse qui grossit jusqu'à la Lune
+ * → rotation de plus en plus rapide → CD irisé → dédoublement Lune + CD
+ * → descente dans les deux O → LED qui s'allument comme des néons.
  */
 export function fullIntro(s: IntroState, onDone: () => void): gsap.core.Timeline {
   return gsap
     .timeline({ onComplete: () => { s.done = true; onDone(); } })
-    .to(s, { gather: 1, duration: 1.65, ease: 'none' }, 0)
-    .to(s, { moonA: 1, duration: 0.5, ease: 'power2.inOut' }, 1.25)
-    .to(s, { pAlpha: 0.5, duration: 0.5 }, 1.4)
-    .to(s, { rot: TAU * 7, pRot: TAU * 7, duration: 1.45, ease: 'power3.in' }, 1.5)
-    .to(s, { blur: 1, duration: 0.7, ease: 'power2.in' }, 2.0)
-    .to(s, { burst: 1, duration: 0.95, ease: 'power2.out' }, 2.4)
-    .to(s, { morph: 1, duration: 0.45, ease: 'power2.inOut' }, 2.5)
-    .to(s, { pRot: TAU * 7 + 4, duration: 0.6, ease: 'power2.out' }, 2.95)
+    .set(s, { moonA: 1 }, 0)
+    .to(s, { gather: 1, duration: 2.7, ease: 'none' }, 0)
+    .to(s, { pAlpha: 0.6, duration: 0.5 }, 2.4)
+    .to(s, { rot: TAU * 7, pRot: TAU * 7, duration: 1.45, ease: 'power3.in' }, 2.6)
+    .to(s, { blur: 1, duration: 0.7, ease: 'power2.in' }, 3.1)
+    .to(s, { burst: 1, duration: 0.95, ease: 'power2.out' }, 3.5)
+    .to(s, { morph: 1, duration: 0.45, ease: 'power2.inOut' }, 3.6)
+    .to(s, { pRot: TAU * 7 + 4, duration: 0.6, ease: 'power2.out' }, 4.05)
     // à cet instant le disque est un CD (symétrique) : on fige rotation et flou, le second disque naît dessous, identique
-    .set(s, { cdA: 1, blur: 0, rot: 0 }, 2.98)
-    .to(s, { split: 1, duration: 0.6, ease: 'back.out(1.5)' }, 3.0)
-    .to(s, { morph: 0, duration: 0.5, ease: 'power2.inOut' }, 3.1)
-    .to(s, { settle: 1, duration: 0.8, ease: 'power3.inOut' }, 3.6)
-    .to(s, { light: 1, duration: 1.0, ease: 'none' }, 4.25);
+    .set(s, { cdA: 1, blur: 0, rot: 0 }, 4.08)
+    .to(s, { split: 1, duration: 0.6, ease: 'back.out(1.5)' }, 4.1)
+    .to(s, { morph: 0, duration: 0.5, ease: 'power2.inOut' }, 4.2)
+    .to(s, { settle: 1, duration: 0.8, ease: 'power3.inOut' }, 4.7)
+    .to(s, { light: 1, duration: 1.25, ease: 'none' }, 5.3);
 }
 
 /** Version courte (~1 s) : Lune et CD déjà en place, seules les LED s'allument. */
@@ -54,5 +55,5 @@ export function shortIntro(s: IntroState, onDone: () => void): gsap.core.Timelin
   return gsap
     .timeline({ onComplete: () => { s.done = true; onDone(); } })
     .to(s, { moonA: 1, cdA: 1, duration: 0.3, ease: 'power2.out' }, 0)
-    .to(s, { light: 1, duration: 0.9, ease: 'none' }, 0.1);
+    .to(s, { light: 1, duration: 1.1, ease: 'none' }, 0.1);
 }

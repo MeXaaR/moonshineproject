@@ -98,7 +98,7 @@ export function startStage(opts: StageOptions) {
   };
 
   /* --- texture de Lune, calculée une fois --- */
-  const texSize = lowPower ? 512 : 1024;
+  const texSize = lowPower ? 1024 : 2048;
   const moonTarget = new WebGLRenderTarget(texSize, texSize, {
     depthBuffer: false,
     generateMipmaps: true,
@@ -119,15 +119,15 @@ export function startStage(opts: StageOptions) {
   }
 
   /* --- objets --- */
-  const smokeU = { uTime: { value: 0 }, uRes: { value: new Vector2(w, h) } };
-  const smokeMat = material(S.fullscreenVert, S.smokeFrag, smokeU);
-  smokeMat.transparent = false;
-  add(new Mesh(quad, smokeMat), 0);
-
   const half = { value: new Vector2(w / 2, h / 2) };
   const dprU = { value: dpr };
   const timeU = { value: 0 };
   const shiftU = { value: 0 };
+
+  const smokeU = { uTime: { value: 0 }, uRes: { value: new Vector2(w, h) }, uShift: shiftU, uAurora: { value: 0 } };
+  const smokeMat = material(S.fullscreenVert, S.smokeFrag, smokeU);
+  smokeMat.transparent = false;
+  add(new Mesh(quad, smokeMat), 0);
 
   const starCount = lowPower ? 140 : 260;
   const starGeo = new BufferGeometry();
@@ -155,13 +155,17 @@ export function startStage(opts: StageOptions) {
     uBlur: { value: 0 },
     uPhase: { value: 0 },
     uDim: { value: 1 },
-    uShift: shiftU,
+    uShift: shiftU as { value: number },
+    uTime: timeU,
+    uIri: { value: 0 },
+    uLump: { value: 0 },
     uDark: { value: 0 },
     uFace: { value: 1 },
     uGlow: { value: 0.5 },
     uTexel: { value: 3 / texSize },
   });
   const moonU = discUniforms();
+  moonU.uIri.value = 0.75;
   const moon = add(new Mesh(quad, material(S.discVert, S.discFrag, moonU)), 2);
 
   const coronaU = { uAmount: { value: 0 }, uTime: timeU, uShift: shiftU };
@@ -210,6 +214,7 @@ export function startStage(opts: StageOptions) {
 
   const cdU = discUniforms();
   cdU.uMorph.value = 1;
+  cdU.uShift = { value: 0 }; // ses reflets suivent sa propre rotation
   const cd = add(new Mesh(quad, material(S.discVert, S.discFrag, cdU)), 7);
 
   /* --- logo LED --- */
@@ -297,7 +302,7 @@ export function startStage(opts: StageOptions) {
     ledU.uO1.value = intro.done ? smooth((j - 0.14) / 0.36) : 0;
     const big = smooth((lay.pitch - 2.5) / 6);
     ledU.uGlow.value = 0.2 + 0.8 * big;
-    ledU.uCore.value = mix(0.46, 0.33, big);
+    ledU.uCore.value = mix(0.46, 0.4, big);
 
     /* pose d'intro : au centre, puis dédoublée */
     const center = { x: 0, y: h * 0.02 };
@@ -310,8 +315,10 @@ export function startStage(opts: StageOptions) {
     /* Lune : O n°1 → décor géant, phase selon la section */
     const leave = smooth((j - 0.06) / 0.8);
     const eclipse = clamp01(j - 3);
+    // la masse naît au centre et grossit au rythme où les particules s'y agglomèrent
+    const grow = Math.pow(clamp01((intro.gather - S.GROW_T0) / (1 - S.GROW_T0)), S.GROW_EXP);
     const moonPose = mixPose(
-      { x: center.x - off, y: center.y, R: Rc * bump },
+      { x: center.x - off, y: center.y, R: Rc * bump * grow },
       mixPose(slot(0), giantMoon(j, w, h, mobile), leave),
       intro.settle,
     );
@@ -323,7 +330,8 @@ export function startStage(opts: StageOptions) {
     moonU.uPhase.value = moonPhase(j);
     moonU.uDim.value = mix(1, 0.82, leave) + 0.25 * eclipse;
     moonU.uGlow.value = mix(0.55, 0.3, leave);
-    moon.visible = intro.moonA > 0.001;
+    moonU.uLump.value = 1 - smooth(grow * 1.15);
+    moon.visible = intro.moonA > 0.001 && grow > 0.001;
 
     /* CD du logo : pivote sur lui-même dans le O n°2 */
     if (intro.done) flip += dt * 1.25 + Math.abs(scrollTop - lastScroll) * 0.006;
@@ -331,7 +339,8 @@ export function startStage(opts: StageOptions) {
     const c = Math.cos(flip);
     place(cd, mixPose({ x: center.x + off, y: center.y, R: Rc * bump }, slot(1), intro.settle), S.DISC_HALO, Math.max(Math.abs(c), 0.04));
     cdU.uAlpha.value = intro.cdA;
-    cdU.uFace.value = c >= 0 ? 1 : 0;
+    // irisé des deux côtés ; les reflets tournent avec le disque
+    cdU.uShift.value = flip * 1.3 + (c >= 0 ? 0 : 1.9) + shiftU.value;
     cdU.uGlow.value = mix(0.5, 0.25, dock);
     cd.visible = intro.cdA > 0.001;
 
@@ -361,8 +370,10 @@ export function startStage(opts: StageOptions) {
       partU.uCenter.value.set(center.x, center.y);
     }
 
+    smokeU.uAurora.value = mix(0.4, 0.75, intro.settle);
     starsU.uDrift.value = j * 0.06;
-    starsU.uAlpha.value = Math.max(intro.moonA, intro.gather) * 0.9;
+    // étoiles discrètes tant que les particules volent, pour qu'on voie bien ces dernières
+    starsU.uAlpha.value = mix(0.25, 0.9, smooth((intro.gather - 0.85) / 0.15)) * Math.max(intro.moonA, intro.gather);
 
     renderer.render(scene, camera);
   }

@@ -12,8 +12,7 @@ npm run build     # vérifie les types puis construit dans dist/
 npm run preview   # sert dist/
 ```
 
-Forcer une version de l'intro : `?intro=full` (complète) ou `?intro=short` (courte). Sinon : complète une fois par
-visite (`sessionStorage`), courte ensuite.
+L'intro complète se joue à chaque chargement de la page. `?intro=short` force la version courte (pratique en développement).
 
 ## Structure
 

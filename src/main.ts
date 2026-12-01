@@ -42,18 +42,9 @@ function webglAvailable(): boolean {
   }
 }
 
-/** Intro complète une fois par visite ; version courte ensuite. `?intro=full|short` force l'une ou l'autre. */
+/** Intro complète à chaque chargement de la page. `?intro=short` force la version courte (utile en développement). */
 function wantsFullIntro(): boolean {
-  const KEY = 'moonshine:intro';
-  const forced = new URLSearchParams(location.search).get('intro');
-  let seen = false;
-  try {
-    seen = sessionStorage.getItem(KEY) === '1';
-    sessionStorage.setItem(KEY, '1');
-  } catch {
-    /* stockage indisponible : on rejoue l'intro complète */
-  }
-  return forced === 'full' || (forced !== 'short' && !seen);
+  return new URLSearchParams(location.search).get('intro') !== 'short';
 }
 
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
