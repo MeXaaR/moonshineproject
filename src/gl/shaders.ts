@@ -197,17 +197,16 @@ void main(){
   if (uMorph < 0.999) {
     vec2 q = rot(p, -uRot);
     float back = 0.0, cs = 1.0, sn = 0.0, faceLight = 1.0;
-    if (uSpin != 0.0) {
-      // vraie sphère : on retrouve quel point de la Lune se trouve sous ce pixel une fois la Lune tournée
+    {
+      // vraie sphère, toujours : on retrouve quel point de la Lune se trouve sous ce pixel, Lune tournée ou non.
+      // La texture est enroulée de la même façon à l'arrêt et en rotation, donc rien ne glisse quand elle s'arrête.
       float zz = sqrt(max(0.0, 1.0 - r * r));
       cs = cos(uSpin); sn = sin(uSpin);
       float mz = zz * cs + p.x * sn;
       q = vec2(p.x * cs - zz * sn, p.y);
-      // en cours de rotation, la texture est dépliée régulièrement jusqu'au bord de chaque hémisphère,
-      // sinon elle s'étire en traînées près de la jonction ; à l'arrêt (uSpin → 0) on retrouve la vue normale
+      // dépliée régulièrement du centre de chaque hémisphère jusqu'à son bord (pas d'étirement à la jonction)
       float rq = length(q);
-      float even = acos(clamp(abs(mz), 0.0, 1.0)) / 1.5708;
-      if (rq > 1e-4) q *= mix(1.0, even / rq, smoothstep(0.0, 0.6, abs(uSpin)));
+      if (rq > 1e-4) q *= acos(clamp(abs(mz), 0.0, 1.0)) / 1.5708 / rq;
       back = smoothstep(0.0, 0.5, -mz);   // 1 = face cachée
       // parti pris assumé : la face cachée est dans l'ombre, la face avant est en pleine lumière
       faceLight = mix(0.05, 1.0, smoothstep(-0.65, 0.0, mz));

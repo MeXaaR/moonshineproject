@@ -254,11 +254,12 @@ export function startStage(opts: StageOptions) {
   const meteors = (() => {
     const targets: { x: number; y: number; time: number; size: number }[] = [];
     for (const c of craters) {
-      // la texture bombe la Lune (sp = p·(1 + 0,3 r²)) : on retrouve le point de l'écran qui montre le cratère
+      // on retrouve le point de l'écran qui montre le cratère : la texture bombe la Lune (sp = p·(1 + 0,3 r²)),
+      // puis elle est enroulée sur la sphère (rayon à l'écran = sin(rayon dans la texture × π/2))
       const d = Math.hypot(c.x, c.y);
       let rp = d;
       for (let i = 0; i < 8; i++) rp -= (rp * (1 + 0.3 * rp * rp) - d) / (1 + 0.9 * rp * rp);
-      const k = d > 1e-6 ? rp / d : 1;
+      const k = d > 1e-6 ? Math.sin((Math.min(rp, 1) * Math.PI) / 2) / d : 1;
       targets.push({ x: c.x * k, y: c.y * k, time: c.time, size: 2.4 + c.rad * 55 });
     }
     const unit = 1.6 / (gridMoon.cols - 1); // même mise à l'échelle que moonLayout
