@@ -25,6 +25,15 @@ export function wavesIntro(s: IntroState, onDone: () => void): gsap.core.Timelin
     .to(s, { light: 1, duration: 1.25, ease: 'none' }, 3.2);
 }
 
+/** Phases : le même mouvement du soleil éclaire la surface et amorce les LED. */
+export function phasesIntro(s: IntroState, onDone: () => void): gsap.core.Timeline {
+  s.gather = 1;
+  s.moonA = 1;
+  return gsap
+    .timeline({ onComplete: () => { s.done = true; onDone(); } })
+    .to(s, { light: 1, duration: 8, ease: 'none' });
+}
+
 /** Version courte (~1 s) : Lune déjà formée, seules les LED s'allument. */
 export function shortIntro(s: IntroState, onDone: () => void): gsap.core.Timeline {
   s.gather = 1;

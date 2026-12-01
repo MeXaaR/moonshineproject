@@ -22,14 +22,13 @@ import {
 import { colors, iridescent, rgb } from '../theme';
 import { buildLogo, dockedLayout, moonLayout, TWO_LINES_BELOW, type LogoGrid } from '../logo/font';
 import * as S from './shaders';
-import { introStart, meteorIntro, rotationIntro, shortIntro, wavesIntro } from './intro';
+import { introStart, meteorIntro, phasesIntro, rotationIntro, shortIntro, wavesIntro } from './intro';
 import { clamp01, createJourney, giantMoon, mix, mixPose, moonPhase, smooth, type Pose } from './journey';
 
 export interface StageOptions {
   canvas: HTMLCanvasElement;
   scroller: HTMLElement;
-  /** animation d'arrivée : « meteor », « waves », « rotation », ou version courte */
-  intro: 'meteor' | 'waves' | 'rotation' | 'short';
+  intro: 'phases' | 'meteor' | 'waves' | 'rotation' | 'short';
   onReady: () => void;
   /** l'intro est terminée : le nom est allumé sur la Lune */
   onIntroDone?: () => void;
@@ -176,7 +175,8 @@ export function startStage(opts: StageOptions) {
     uAlpha: { value: 0 },
     uRot: { value: 0 },
     uBlur: { value: 0 },
-    uPhase: { value: 0 },
+    uSun: { value: new Vector3(0, 0.1, 1).normalize() },
+    uSmoothTerminator: { value: 0 },
     uDim: { value: 1 },
     uShift: shiftU as { value: number },
     uTime: timeU,
@@ -240,7 +240,7 @@ export function startStage(opts: StageOptions) {
     uPushFrom: { value: new Vector2() }, uMix: { value: 0 }, uDpr: dprU, uLight: { value: 0 }, uTime: timeU,
   };
   const trailU = { ...logoU, uLag: { value: 0 }, uStep: { value: 0 } };
-  const ledU = { ...logoU, uGlow: { value: 1 }, uCore: { value: 0.4 }, uAlpha: { value: 1 }, uHit: hitU, uSpin: spinU, uMoonC: { value: new Vector2() }, uMoonR: { value: 100 } };
+  const ledU = { ...logoU, uSun: moonU.uSun, uPhaseIgnition: { value: 0 }, uGlow: { value: 1 }, uCore: { value: 0.4 }, uAlpha: { value: 1 }, uHit: hitU, uSpin: spinU, uMoonC: { value: new Vector2() }, uMoonR: { value: 100 } };
   const trails = add(new Points(new BufferGeometry(), material(S.trailVert, S.trailFrag, trailU, AdditiveBlending)), 5.5);
   const leds = add(new Points(new BufferGeometry(), material(S.ledVert, S.ledFrag, ledU, AdditiveBlending)), 6);
 
@@ -418,11 +418,17 @@ export function startStage(opts: StageOptions) {
     ledU.uMoonC.value.set(heroPose.x, heroPose.y);
     ledU.uMoonR.value = heroPose.R;
     moonU.uAlpha.value = intro.moonA;
-    moonU.uPhase.value = moonPhase(j);
+    const phasesOn = opts.intro === 'phases' && !intro.done;
+    const phase = moonPhase(j) - (phasesOn ? Math.PI * (1 - intro.light) * (1 - leave) : 0);
+    const smoothTerminator = phasesOn ? (1 - smooth((intro.light - 0.82) / 0.18)) * (1 - leave) : 0;
+    moonU.uSmoothTerminator.value = smoothTerminator;
+    moonU.uSun.value.set(Math.sin(phase), 0.1 * (1 - smoothTerminator), Math.cos(phase)).normalize();
+    ledU.uPhaseIgnition.value = phasesOn ? 1 - leave : 0;
     // la Lune s'assombrit un peu sous les LED pour qu'on lise le nom, comme sur scène
     moonU.uDim.value = mix(mix(1, 0.6, intro.light), 0.82, leave) + 0.25 * eclipse;
     moonU.uIri.value = mix(mix(0.75, 0.5, intro.light), 0.75, leave) * awake;
     moonU.uGlow.value = mix(0.55, 0.3, leave) * mix(0.25, 1, awake) * mix(1, 0.2, smooth(spinU.value / 2.2)); // halo éteint côté face cachée
+    if (phasesOn) moonU.uGlow.value *= mix(0.055, 1, (1 + Math.cos(phase)) / 2);
     moonU.uReveal.value = reveal;
     moon.visible = intro.moonA > 0.001 && reveal > 0.001;
 
@@ -544,7 +550,7 @@ export function startStage(opts: StageOptions) {
   frame(0);
   requestAnimationFrame(() => {
     opts.onReady();
-    timeline = { meteor: meteorIntro, waves: wavesIntro, rotation: rotationIntro, short: shortIntro }[opts.intro](intro, () => {
+    timeline = { phases: phasesIntro, meteor: meteorIntro, waves: wavesIntro, rotation: rotationIntro, short: shortIntro }[opts.intro](intro, () => {
       journey.refresh();
       opts.onIntroDone?.();
     });

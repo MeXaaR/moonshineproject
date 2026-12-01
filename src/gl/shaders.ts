@@ -153,7 +153,8 @@ uniform float uMorph;   // 0 = Lune, 1 = CD
 uniform float uAlpha;
 uniform float uRot;     // rotation dans le plan
 uniform float uBlur;    // flou de rotation (0..1)
-uniform float uPhase;   // +PI/2 premier quartier, 0 pleine lune, -PI/2 dernier quartier
+uniform vec3 uSun;
+uniform float uSmoothTerminator;
 uniform float uDim;     // luminosité de la face éclairée
 uniform float uShift;   // dérive des reflets irisés
 uniform float uDark;    // CD en contre-jour (éclipse)
@@ -237,9 +238,9 @@ void main(){
       vec2 g = rot(vec2(hx, hy), uRot);
       n = normalize(n - vec3(g.x * cs, g.y, -g.x * sn) * 7.0 * born);
     }
-    vec3 L = normalize(vec3(sin(uPhase), 0.1, cos(uPhase)));
-    float nl = dot(n, L);
-    float lit = smoothstep(-0.03, 0.2, nl);
+    float nl = dot(n, uSun);
+    // Garder les cratères en relief dans la lumière et une ombre continue sur la nouvelle lune.
+    float lit = smoothstep(-0.03, 0.2, mix(nl, dot(vec3(pn, z), uSun), uSmoothTerminator));
     float limb = mix(0.62, 1.0, sqrt(z));
     vec3 shade = cIndigo * (0.3 + 0.55 * t.rgb) * limb;          // lumière cendrée
     vec3 sun = t.rgb * limb * (0.7 + 0.42 * clamp(nl, 0.0, 1.0)) * uDim;
@@ -506,6 +507,8 @@ export const ledVert = /* glsl */ `
 attribute float aRand, aOn;
 uniform float uMix, uDpr, uLight, uTime, uHit, uSpin, uMoonR;
 uniform vec2 uMoonC;
+uniform vec3 uSun;
+uniform float uPhaseIgnition;
 varying float vI, vBody;
 ${LOGO_MOTION}
 float h1(float n){ return fract(sin(n * 127.1) * 43758.5453); }
@@ -513,6 +516,13 @@ void main(){
   vec3 lp = logoPos(uMix);
   // allumage façon néon : toutes partent ensemble, chacune clignote à son rythme puis se stabilise
   float p = uLight;
+  if (uPhaseIgnition > 0.0) {
+    vec2 xy = (lp.xy - uMoonC) / uMoonR;
+    float z = sqrt(max(0.0, 1.0 - dot(xy, xy)));
+    float sunlight = dot(vec3(xy, z), uSun);
+    // Une courte amorce par diode, juste derrière la frontière entre lumière et ombre.
+    p = mix(1.0, smoothstep(0.025, 0.18, sunlight), uPhaseIgnition);
+  }
   float facing = 1.0, shown = 1.0;
   if (uSpin != 0.0) {
     // intro Rotation : la LED est collée à la sphère et tourne avec elle ; vue de biais près du bord, elle s'y tasse.

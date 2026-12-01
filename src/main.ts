@@ -42,13 +42,10 @@ function webglAvailable(): boolean {
   }
 }
 
-/**
- * Intro jouée à chaque chargement. Deux animations au choix, plus la version courte :
- * `?intro=waves` (par défaut), `?intro=rotation`, `?intro=meteor`, `?intro=short`.
- */
-function chosenIntro(): 'meteor' | 'waves' | 'rotation' | 'short' {
+/** Les phases se jouent à chaque arrivée. Les autres intros restent accessibles par leur URL. */
+function chosenIntro() {
   const v = new URLSearchParams(location.search).get('intro');
-  return v === 'rotation' || v === 'meteor' || v === 'short' ? v : 'waves';
+  return v === 'waves' || v === 'rotation' || v === 'meteor' || v === 'short' ? v : 'phases';
 }
 
 /**
