@@ -16,9 +16,9 @@ L'intro se joue à chaque chargement de la page. Trois animations existent, à c
 
 | Adresse | Animation |
 |---|---|
-| `/` ou `/?intro=rotation` | **Rotation** : Lune en volume qui montre sa face cachée, sombre, puis tourne vers sa face éclairée ; le nom arrive de biais par le bord droit et s'allume en néon. |
+| `/` ou `/?intro=waves` | **Waves** : effluves irisés qui construisent la Lune du centre vers le bord, puis le nom s'allume en néon. |
+| `/?intro=rotation` | **Rotation** : Lune en volume qui montre sa face cachée, sombre, puis tourne vers sa face éclairée ; le nom arrive de biais par le bord droit et s'allume en néon. |
 | `/?intro=meteor` | **Météore** : Lune déjà éclairée mais lisse, pluie d'étoiles filantes qui creuse les cratères et allume les LED une à une. |
-| `/?intro=waves` | **Waves** : effluves irisés qui construisent la Lune du centre vers le bord, puis le nom s'allume en néon. |
 | `/?intro=short` | Version courte (développement). |
 
 L'animation par défaut se change dans `chosenIntro()` de `src/main.ts`.
@@ -63,5 +63,5 @@ la scène WebGL n'est pas téléchargée.
 
 ## Assets
 
-Deux portraits sont embarqués (`public/img/stan.jpg`, `public/img/coline.jpg`), recadrés depuis `../../Assets/Photos/Portraits/` pour que les deux têtes aient la même taille et la même hauteur ; celui de Stan est retourné pour qu'il regarde vers la droite. Les originaux de `../../Assets/` ne doivent jamais être copiés ici : exporter
+Deux portraits sont embarqués (`public/img/stan.jpg`, `public/img/coline.jpg`), recadrés depuis les photos de Massat n° 24 (Stan) et n° 13 (Coline) de `../../Assets/Photos/2026-11-14_Massat/`, en 1024 px, pour que les deux têtes aient la même taille et la même hauteur ; celui de Stan est retourné pour qu'il regarde vers la droite. Les originaux de `../../Assets/` ne doivent jamais être copiés ici : exporter
 d'abord une version web (WebP/AVIF, taille réduite) dans `public/`.

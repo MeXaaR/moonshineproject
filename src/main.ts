@@ -44,11 +44,11 @@ function webglAvailable(): boolean {
 
 /**
  * Intro jouée à chaque chargement. Deux animations au choix, plus la version courte :
- * `?intro=rotation` (par défaut), `?intro=meteor`, `?intro=waves`, `?intro=short`.
+ * `?intro=waves` (par défaut), `?intro=rotation`, `?intro=meteor`, `?intro=short`.
  */
 function chosenIntro(): 'meteor' | 'waves' | 'rotation' | 'short' {
   const v = new URLSearchParams(location.search).get('intro');
-  return v === 'waves' || v === 'meteor' || v === 'short' ? v : 'rotation';
+  return v === 'rotation' || v === 'meteor' || v === 'short' ? v : 'waves';
 }
 
 /**
