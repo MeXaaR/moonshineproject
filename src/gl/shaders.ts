@@ -522,9 +522,12 @@ void main(){
     float cs = cos(uSpin), sn = sin(uSpin);
     facing = z * cs - u.x * sn;
     lp.xy = uMoonC + vec2(u.x * cs + z * sn, u.y) * uMoonR;
-    // la LED apparaît d'abord éteinte en passant le bord, puis s'allume un instant plus tard
+    // la LED apparaît d'abord éteinte en passant le bord droit, et ne s'allume qu'une fois arrivée
+    // au tiers de la Lune (angle parcouru depuis le bord ≈ 70°, soit x ≈ R/3).
+    // Les dernières lettres n'iront jamais aussi loin : elles s'allument quand la Lune finit de tourner.
     shown = smoothstep(0.02, 0.1, facing);
-    p = smoothstep(0.22, 0.52, facing);
+    float travelled = 1.5708 - atan(u.x * cs + z * sn, facing);
+    p = max(smoothstep(1.1, 1.42, travelled), 1.0 - smoothstep(0.08, 0.5, uSpin));
     lp.z *= mix(0.5, 1.0, clamp(facing, 0.0, 1.0));
   }
   float steadyAt = 0.3 + 0.65 * aRand;

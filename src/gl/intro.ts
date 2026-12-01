@@ -54,10 +54,12 @@ export function meteorIntro(s: IntroState, onDone: () => void): gsap.core.Timeli
  */
 export function rotationIntro(s: IntroState, onDone: () => void): gsap.core.Timeline {
   s.gather = 1;
-  s.spin = Math.PI;
+  // la Lune apparaît déjà lancée : la rotation part à pleine vitesse, un peu avant la face cachée,
+  // pendant le fondu d'apparition, puis ralentit jusqu'à l'arrêt (pas de temps mort au début)
+  s.spin = Math.PI + 0.35;
   return gsap
     .timeline({ onComplete: () => { s.done = true; onDone(); } })
     .to(s, { moonA: 1, duration: 0.7, ease: 'power2.out' }, 0)
-    .to(s, { spin: 0, duration: 5.6, ease: 'sine.inOut' }, 0.4)
+    .to(s, { spin: 0, duration: 6, ease: 'sine.out' }, 0)
     .to(s, { light: 1, duration: 2.6, ease: 'power1.inOut' }, 3.2);
 }
