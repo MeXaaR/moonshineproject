@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="%THEME_COLOR%" />
+    <title>Moonshine Project — duo électro, souffle et voix</title>
+    <meta
+      name="description"
+      content="Moonshine Project : duo électro très rythmé, entre chant, didgeridoo, flûte traversière, guimbarde et machines. Écouter, voir les lives, suivre les dates."
+    />
+    <link rel="stylesheet" href="/src/styles.css" />
+    <noscript>
+      <style>
+        #stage { display: none; }
+        .static-bg { display: block !important; }
+        .hero h1 { position: static !important; width: auto !important; height: auto !important; clip-path: none !important; }
+      </style>
+    </noscript>
+  </head>
+  <body>
+    <!-- Scène WebGL unique et fixe ; seul le contenu HTML défile par-dessus. -->
+    <canvas id="stage" aria-hidden="true"></canvas>
+    <!-- Version statique : sans WebGL, sans JS ou avec « réduire les animations ». -->
+    <div class="static-bg" aria-hidden="true"><div class="static-moon"></div></div>
+
+    <header class="topbar">
+      <a class="home" href="#top" aria-label="Moonshine Project — retour en haut de page"><span id="logo-small"></span></a>
+      <button class="sound" id="sound" type="button" aria-pressed="false" aria-label="Activer la musique">
+        <span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+      </button>
+    </header>
+
+    <div id="scroller" tabindex="-1">
+      <main>
+        <section class="hero" id="top">
+          <h1 class="sr-only">Moonshine Project</h1>
+          <div id="logo-hero" aria-hidden="true"></div>
+          <p class="tagline">Électro nomade, souffle et voix. <span>Embarquement immédiat.</span></p>
+          <a class="scroll-hint" href="#duo"><span>Défiler pour décoller</span><i aria-hidden="true"></i></a>
+        </section>
+
+        <!-- PREMIER QUARTIER — qui sont-ils + musique -->
+        <section class="phase phase--left" id="duo" aria-labelledby="duo-title">
+          <div class="panel">
+            <p class="eyebrow"><i class="moon-icon moon-icon--first" aria-hidden="true"></i>Premier quartier</p>
+            <h2 id="duo-title">Deux souffles, une transe</h2>
+            <p class="lead" data-placeholder>
+              Moonshine Project, c’est un duo électro qui fait danser les corps et voyager les têtes. Des machines qui
+              cognent, une voix qui plane, et des instruments venus de loin pour ouvrir la route.
+            </p>
+            <div class="duo">
+              <div data-placeholder>
+                <h3>Elle</h3>
+                <p>Chant, machines, guimbarde.</p>
+              </div>
+              <div data-placeholder>
+                <h3>Lui</h3>
+                <p>Didgeridoo, flûte traversière, djembé, synthés.</p>
+              </div>
+            </div>
+            <p data-placeholder>
+              Sur scène, une grande Lune peinte, des CD suspendus qui accrochent la lumière et un mur de basses :
+              on entre curieux, on ressort en nage. [Bio à compléter par le groupe.]
+            </p>
+            <button class="listen" id="listen" type="button" aria-pressed="false">
+              <span class="listen__icon" aria-hidden="true"></span>
+              <span class="listen__label">Écouter</span>
+            </button>
+            <ul class="tracks" data-placeholder>
+              <li><span>01</span>Titre à venir<em>4:12</em></li>
+              <li><span>02</span>Titre à venir<em>5:38</em></li>
+              <li><span>03</span>Titre à venir<em>3:57</em></li>
+            </ul>
+            <p class="links" data-placeholder>
+              Retrouver la musique sur <a href="#contact">Bandcamp</a>, <a href="#contact">Spotify</a> et
+              <a href="#contact">SoundCloud</a>.
+            </p>
+          </div>
+        </section>
+
+        <!-- PLEINE LUNE — vidéos live -->
+        <section class="phase phase--center" id="live" aria-labelledby="live-title">
+          <div class="panel panel--wide">
+            <p class="eyebrow"><i class="moon-icon moon-icon--full" aria-hidden="true"></i>Pleine lune</p>
+            <h2 id="live-title">En live</h2>
+            <p class="lead" data-placeholder>Le mieux, c’est encore de voir ce que ça donne quand la salle décolle.</p>
+            <div class="videos" data-placeholder>
+              <a class="video" href="#live">
+                <span class="video__thumb"><i aria-hidden="true"></i></span>
+                <strong>Live à Massat</strong><small>14 novembre 2026 · vidéo à venir</small>
+              </a>
+              <a class="video" href="#live">
+                <span class="video__thumb"><i aria-hidden="true"></i></span>
+                <strong>Session lunaire</strong><small>Captation studio · vidéo à venir</small>
+              </a>
+              <a class="video" href="#live">
+                <span class="video__thumb"><i aria-hidden="true"></i></span>
+                <strong>Teaser</strong><small>1 min · vidéo à venir</small>
+              </a>
+            </div>
+          </div>
+        </section>
+
+        <!-- DERNIER QUARTIER — dates -->
+        <section class="phase phase--right" id="dates" aria-labelledby="dates-title">
+          <div class="panel">
+            <p class="eyebrow"><i class="moon-icon moon-icon--last" aria-hidden="true"></i>Dernier quartier</p>
+            <h2 id="dates-title">Prochaines dates</h2>
+            <ol class="dates" data-placeholder>
+              <li>
+                <time datetime="2027-01-23">23 janv. 2027</time>
+                <span><strong>Toulouse (31)</strong>Lieu à confirmer</span>
+                <a href="#contact">Infos</a>
+              </li>
+              <li>
+                <time datetime="2027-02-13">13 févr. 2027</time>
+                <span><strong>Foix (09)</strong>Lieu à confirmer</span>
+                <a href="#contact">Infos</a>
+              </li>
+              <li>
+                <time datetime="2027-03-20">20 mars 2027</time>
+                <span><strong>Montpellier (34)</strong>Lieu à confirmer</span>
+                <a href="#contact">Infos</a>
+              </li>
+              <li>
+                <time datetime="2027-05-08">8 mai 2027</time>
+                <span><strong>Festival · à annoncer</strong>Plein air</span>
+                <a href="#contact">Infos</a>
+              </li>
+            </ol>
+            <p class="links" data-placeholder>Déjà passé : Massat (09), 14 novembre 2026.</p>
+          </div>
+        </section>
+
+        <!-- ÉCLIPSE — contact et réseaux -->
+        <section class="phase phase--center phase--last" id="contact" aria-labelledby="contact-title">
+          <div class="panel panel--contact">
+            <p class="eyebrow"><i class="moon-icon moon-icon--eclipse" aria-hidden="true"></i>Éclipse</p>
+            <h2 id="contact-title">On se retrouve&nbsp;?</h2>
+            <p class="lead" data-placeholder>
+              Programmation, booking, ou juste envie de dire bonjour&nbsp;: écrivez-nous.
+            </p>
+            <a class="mail" href="mailto:contact@moonshineproject.example" data-placeholder>contact@moonshineproject.example</a>
+            <ul class="socials" data-placeholder>
+              <li><a href="#contact">Instagram</a></li>
+              <li><a href="#contact">Facebook</a></li>
+              <li><a href="#contact">YouTube</a></li>
+              <li><a href="#contact">Bandcamp</a></li>
+            </ul>
+          </div>
+          <footer class="footer">
+            <p>© 2026 Moonshine Project · <span data-placeholder>Mentions légales à venir</span></p>
+          </footer>
+        </section>
+      </main>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

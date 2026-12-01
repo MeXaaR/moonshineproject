@@ -1,0 +1,59 @@
+# Moonshine Project — site (page d'accueil)
+
+Bannière animée + voyage au défilement. Cahier des charges : [`../../Brief-site.md`](../../Brief-site.md).
+Projet local : rien n'est publié ni déployé.
+
+## Lancer
+
+```sh
+npm install
+npm run dev       # développement, http://localhost:5173
+npm run build     # vérifie les types puis construit dans dist/
+npm run preview   # sert dist/
+```
+
+Forcer une version de l'intro : `?intro=full` (complète) ou `?intro=short` (courte). Sinon : complète une fois par
+visite (`sessionStorage`), courte ensuite.
+
+## Structure
+
+| Fichier | Rôle |
+|---|---|
+| `src/theme.ts` | **Seule source des couleurs et des polices.** |
+| `vite.config.ts` | Injecte `theme.ts` dans le HTML : variables CSS `--…`, `theme-color`, favicon. |
+| `index.html` | Tout le contenu (textes placeholders), affiché avant le chargement de la scène. |
+| `src/styles.css` | Mise en page ; n'utilise que les variables CSS issues de `theme.ts`. |
+| `src/main.ts` | Démarrage : son, choix intro complète/courte, bascule en version statique. |
+| `src/audio.ts` | Musique de fond (bouton son en haut à droite + bouton « Écouter »). |
+| `src/logo/font.ts` | Logo LED : police matricielle 5×7, grille, emplacements des deux O, tailles. |
+| `src/logo/svg.ts` | Logo en SVG pour la version statique. |
+| `src/gl/stage.ts` | Scène WebGL unique (Three.js) : objets, boucle de rendu, redimensionnement. |
+| `src/gl/shaders.ts` | Shaders : fumée, Lune, CD, couronne d'éclipse, particules, LED. |
+| `src/gl/intro.ts` | Chronologie de l'intro (GSAP) : durées et enchaînements. |
+| `src/gl/journey.ts` | Voyage au défilement (ScrollTrigger) : phases et positions de la Lune par section. |
+
+## Changer les couleurs
+
+Uniquement dans `src/theme.ts` (`colors`, `iridescent`). Le CSS, les shaders et les particules suivent.
+Ne pas écrire de couleur en dur ailleurs.
+
+## Remplacer l'audio
+
+Déposer le fichier dans `public/audio/` et modifier `AUDIO_SRC` dans `src/audio.ts`.
+`fond-placeholder.mp3` est une nappe synthétique de 8 s générée avec ffmpeg, à jeter.
+
+## Remplacer les placeholders
+
+Dans `index.html`, tout ce qui porte l'attribut `data-placeholder` est provisoire : bio, prénoms, titres,
+vidéos, dates, e-mail, réseaux, mentions légales. Les liens provisoires pointent vers `#contact` ou `#live`.
+Typographie (proposition) : `fonts` dans `src/theme.ts` et les deux `@import` en tête de `src/styles.css`.
+
+## Version statique
+
+Sans WebGL 2, sans JavaScript ou avec « réduire les animations » : logo en SVG, Lune et fond en CSS,
+la scène WebGL n'est pas téléchargée.
+
+## Assets
+
+Aucune photo n'est embarquée. Les originaux de `../../Assets/` ne doivent jamais être copiés ici : exporter
+d'abord une version web (WebP/AVIF, taille réduite) dans `public/`.
