@@ -46,7 +46,10 @@ export function pageMetadata(key: keyof typeof pages) {
     email: 'moonshineproject09@gmail.com',
     genre: ['House', 'Dub', 'Drum and bass', 'Trance', 'Acid techno'],
     member: ['Coline', 'Stan'].map(name => ({ '@type': 'Person', name })),
-    sameAs: ['https://www.youtube.com/@MoonShineProject'],
+    sameAs: [
+      'https://www.youtube.com/@MoonShineProject',
+      'https://www.facebook.com/profile.php?id=61596971825942',
+    ],
   } : {
     '@type': key === 'album' ? 'ImageGallery' : 'WebPage',
     name: title,
