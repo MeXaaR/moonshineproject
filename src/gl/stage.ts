@@ -31,6 +31,8 @@ export interface StageOptions {
   /** animation d'arrivée : « meteor », « waves », « rotation », ou version courte */
   intro: 'meteor' | 'waves' | 'rotation' | 'short';
   onReady: () => void;
+  /** l'intro est terminée : le nom est allumé sur la Lune */
+  onIntroDone?: () => void;
   onFail: () => void;
 }
 
@@ -542,7 +544,10 @@ export function startStage(opts: StageOptions) {
   frame(0);
   requestAnimationFrame(() => {
     opts.onReady();
-    timeline = { meteor: meteorIntro, waves: wavesIntro, rotation: rotationIntro, short: shortIntro }[opts.intro](intro, () => journey.refresh());
+    timeline = { meteor: meteorIntro, waves: wavesIntro, rotation: rotationIntro, short: shortIntro }[opts.intro](intro, () => {
+      journey.refresh();
+      opts.onIntroDone?.();
+    });
     if (document.hidden) timeline.pause();
     run();
   });

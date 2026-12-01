@@ -513,7 +513,7 @@ void main(){
   vec3 lp = logoPos(uMix);
   // allumage façon néon : toutes partent ensemble, chacune clignote à son rythme puis se stabilise
   float p = uLight;
-  float facing = 1.0;
+  float facing = 1.0, shown = 1.0;
   if (uSpin != 0.0) {
     // intro Rotation : la LED est collée à la sphère et tourne avec elle ; vue de biais près du bord, elle s'y tasse.
     // Elle s'allume en néon à mesure qu'elle passe du côté visible.
@@ -522,7 +522,9 @@ void main(){
     float cs = cos(uSpin), sn = sin(uSpin);
     facing = z * cs - u.x * sn;
     lp.xy = uMoonC + vec2(u.x * cs + z * sn, u.y) * uMoonR;
-    p = smoothstep(0.04, 0.55, facing);
+    // la LED apparaît d'abord éteinte en passant le bord, puis s'allume un instant plus tard
+    shown = smoothstep(0.02, 0.1, facing);
+    p = smoothstep(0.22, 0.52, facing);
     lp.z *= mix(0.5, 1.0, clamp(facing, 0.0, 1.0));
   }
   float steadyAt = 0.3 + 0.65 * aRand;
@@ -536,7 +538,7 @@ void main(){
   float gate = step(aOn, uHit);
   float spark = gate * exp(-(uHit - aOn) * 45.0);
   vI = on * (1.0 + pop * 0.9) * twinkle * gate * (1.0 + spark * 1.8);
-  vBody = smoothstep(0.0, 0.06, p) * gate * step(0.0, facing);
+  vBody = (uSpin != 0.0 ? shown : smoothstep(0.0, 0.06, p)) * gate;
   gl_Position = projectionMatrix * modelViewMatrix * vec4(lp.xy, 0.0, 1.0);
   gl_PointSize = max(lp.z * 2.4, 2.6) * uDpr;
 }
@@ -595,7 +597,7 @@ void main(){
   vec3 lit = lens * dome + cMoonWhite * spec * 0.6;
   float halo = exp(-d * d * 4.0) * 0.5 * uGlow * (1.0 - smoothstep(0.7, 1.0, d)) * (1.0 - dome);
   lit += mix(cLavender, cMoonWhite, 0.35) * halo + cSilver * collar * 0.3 * uGlow;
-  vec3 off = (cSilver * (0.05 + 0.1 * z) * dome + cMoonWhite * spec * 0.22 + cSilver * collar * 0.07) * uGlow;
+  vec3 off = (cSilver * (0.08 + 0.14 * z) * dome + cMoonWhite * spec * 0.3 + cSilver * collar * 0.1) * uGlow;
   gl_FragColor = vec4((off * vBody + lit * vI) * uAlpha, 1.0);
 }
 `;
