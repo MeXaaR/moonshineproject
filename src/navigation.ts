@@ -1,16 +1,9 @@
+import { pageFromPath, pageMetadata } from './page-metadata';
 import { closePhotoViewer } from './photo-viewer';
 
 function currentPage() {
-  const path = location.pathname.replace(/(?:\/index\.html|\/)$/, '');
-  if (path === '/mentions-legales') return 'legal';
-  return path === '/galerie' ? 'album' : 'home';
+  return pageFromPath(location.pathname);
 }
-
-const titles = {
-  legal: 'Mentions légales et crédits — Moonshine Project',
-  album: 'Concert à Massat — Moonshine Project',
-  home: 'Moonshine Project — duo électro, souffle et voix',
-};
 
 export function setupNavigation(startHome: () => void) {
   const scroller = document.getElementById('scroller')!;
@@ -31,7 +24,11 @@ export function setupNavigation(startHome: () => void) {
     document.body.classList.toggle('album-page', activePage === 'album');
     document.body.classList.toggle('legal-page', activePage === 'legal');
     scroller.inert = activePage !== 'home';
-    document.title = titles[activePage];
+    const metadata = pageMetadata(activePage);
+    document.title = metadata.title;
+    document.querySelector<HTMLMetaElement>('meta[name="description"]')!.content = metadata.description;
+    document.querySelector<HTMLLinkElement>('link[rel="canonical"]')!.href = metadata.url;
+    document.getElementById('page-schema')!.textContent = metadata.jsonLd;
     if (activePage === 'legal') {
       returnLink.href = history.state?.fromAlbum ? '/galerie/' : '/' + homeSearch + '#contact';
       returnLink.textContent = history.state?.fromAlbum ? '← Retour à la galerie' : '← Retour au site';
