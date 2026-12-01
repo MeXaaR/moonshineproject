@@ -63,5 +63,5 @@ la scène WebGL n'est pas téléchargée.
 
 ## Assets
 
-Aucune photo n'est embarquée. Les originaux de `../../Assets/` ne doivent jamais être copiés ici : exporter
+Deux portraits sont embarqués (`public/img/stan.jpg`, `public/img/coline.jpg`), recadrés depuis `../../Assets/Photos/Portraits/` pour que les deux têtes aient la même taille et la même hauteur ; celui de Stan est retourné pour qu'il regarde vers la droite. Les originaux de `../../Assets/` ne doivent jamais être copiés ici : exporter
 d'abord une version web (WebP/AVIF, taille réduite) dans `public/`.
