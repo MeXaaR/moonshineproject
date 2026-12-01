@@ -44,11 +44,11 @@ function webglAvailable(): boolean {
 
 /**
  * Intro jouée à chaque chargement. Deux animations au choix, plus la version courte :
- * `?intro=meteor` (par défaut), `?intro=waves`, `?intro=short`.
+ * `?intro=meteor` (par défaut), `?intro=waves`, `?intro=rotation`, `?intro=short`.
  */
-function chosenIntro(): 'meteor' | 'waves' | 'short' {
+function chosenIntro(): 'meteor' | 'waves' | 'rotation' | 'short' {
   const v = new URLSearchParams(location.search).get('intro');
-  return v === 'waves' || v === 'short' ? v : 'meteor';
+  return v === 'waves' || v === 'rotation' || v === 'short' ? v : 'meteor';
 }
 
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;

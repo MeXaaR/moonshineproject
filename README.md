@@ -12,12 +12,13 @@ npm run build     # vérifie les types puis construit dans dist/
 npm run preview   # sert dist/
 ```
 
-L'intro se joue à chaque chargement de la page. Deux animations existent, à choisir par l'adresse :
+L'intro se joue à chaque chargement de la page. Trois animations existent, à choisir par l'adresse :
 
 | Adresse | Animation |
 |---|---|
 | `/` ou `/?intro=meteor` | **Météore** : Lune déjà éclairée mais lisse, pluie d'étoiles filantes qui creuse les cratères et allume les LED une à une. |
 | `/?intro=waves` | **Waves** : effluves irisés qui construisent la Lune du centre vers le bord, puis le nom s'allume en néon. |
+| `/?intro=rotation` | **Rotation** : Lune en volume qui montre sa face cachée puis tourne ; le nom arrive de biais par le bord droit et s'allume en néon. |
 | `/?intro=short` | Version courte (développement). |
 
 L'animation par défaut se change dans `chosenIntro()` de `src/main.ts`.

@@ -162,6 +162,7 @@ uniform float uGlow;
 uniform float uTexel;
 uniform float uTime;
 uniform float uIri;     // reflets irisés mouvants sur la Lune
+uniform float uSpin;    // intro Rotation : angle de la Lune autour de son axe vertical (0 = face au spectateur)
 uniform sampler2D uTMap; // carte des impacts
 uniform float uHit;     // intro Météore : avancement (>= 1.5 : inactif)
 uniform float uAwake;   // intro Météore : 0 = Lune très sombre, 1 = pleinement éclairée
@@ -195,7 +196,24 @@ void main(){
   vec3 moonCol = vec3(0.0);
   if (uMorph < 0.999) {
     vec2 q = rot(p, -uRot);
+    float back = 0.0, cs = 1.0, sn = 0.0;
+    if (uSpin != 0.0) {
+      // vraie sphère : on retrouve quel point de la Lune se trouve sous ce pixel une fois la Lune tournée
+      float zz = sqrt(max(0.0, 1.0 - r * r));
+      cs = cos(uSpin); sn = sin(uSpin);
+      float mz = zz * cs + p.x * sn;
+      q = vec2(p.x * cs - zz * sn, p.y);
+      // en cours de rotation, la texture est dépliée régulièrement jusqu'au bord de chaque hémisphère,
+      // sinon elle s'étire en traînées près de la jonction ; à l'arrêt (uSpin → 0) on retrouve la vue normale
+      float rq = length(q);
+      float even = acos(clamp(abs(mz), 0.0, 1.0)) / 1.5708;
+      if (rq > 1e-4) q *= mix(1.0, even / rq, smoothstep(0.0, 0.6, abs(uSpin)));
+      back = smoothstep(0.0, 0.5, -mz);   // 1 = face cachée
+    }
     vec4 t = texture2D(uMap, q * 0.5 + 0.5);
+    float h0 = t.a;
+    // la face cachée a son propre paysage (même texture, tournée d'un quart), raccordé sans couture au bord
+    if (back > 0.0) t = mix(t, texture2D(uMap, vec2(-q.y, q.x) * 0.5 + 0.5), back);
     float born = 1.0, ripple = 0.0;
     if (uHit < 1.5) {
       // avant l'impact : surface lisse ; l'impact fait naître le relief, suivi d'une onde lumineuse
@@ -213,9 +231,10 @@ void main(){
       for (int i = 1; i < 8; i++) acc += texture2D(uMap, rot(q, float(i) * 0.7854 * uBlur) * 0.5 + 0.5);
       t = acc / 8.0;
     } else {
-      float hx = texture2D(uMap, (q + vec2(uTexel, 0.0)) * 0.5 + 0.5).a - t.a;
-      float hy = texture2D(uMap, (q + vec2(0.0, uTexel)) * 0.5 + 0.5).a - t.a;
-      n = normalize(n - vec3(rot(vec2(hx, hy), uRot), 0.0) * 7.0 * born);
+      float hx = texture2D(uMap, (q + vec2(uTexel, 0.0)) * 0.5 + 0.5).a - h0;
+      float hy = texture2D(uMap, (q + vec2(0.0, uTexel)) * 0.5 + 0.5).a - h0;
+      vec2 g = rot(vec2(hx, hy), uRot);
+      n = normalize(n - vec3(g.x * cs, g.y, -g.x * sn) * 7.0 * born);
     }
     vec3 L = normalize(vec3(sin(uPhase), 0.1, cos(uPhase)));
     float nl = dot(n, L);
@@ -483,7 +502,8 @@ vec3 logoPos(float p){
 
 export const ledVert = /* glsl */ `
 attribute float aRand, aOn;
-uniform float uMix, uDpr, uLight, uTime, uHit;
+uniform float uMix, uDpr, uLight, uTime, uHit, uSpin, uMoonR;
+uniform vec2 uMoonC;
 varying float vI, vBody;
 ${LOGO_MOTION}
 float h1(float n){ return fract(sin(n * 127.1) * 43758.5453); }
@@ -491,6 +511,18 @@ void main(){
   vec3 lp = logoPos(uMix);
   // allumage façon néon : toutes partent ensemble, chacune clignote à son rythme puis se stabilise
   float p = uLight;
+  float facing = 1.0;
+  if (uSpin != 0.0) {
+    // intro Rotation : la LED est collée à la sphère et tourne avec elle ; vue de biais près du bord, elle s'y tasse.
+    // Elle s'allume en néon à mesure qu'elle passe du côté visible.
+    vec2 u = (lp.xy - uMoonC) / uMoonR;
+    float z = sqrt(max(0.0, 1.0 - dot(u, u)));
+    float cs = cos(uSpin), sn = sin(uSpin);
+    facing = z * cs - u.x * sn;
+    lp.xy = uMoonC + vec2(u.x * cs + z * sn, u.y) * uMoonR;
+    p = smoothstep(0.04, 0.55, facing);
+    lp.z *= mix(0.5, 1.0, clamp(facing, 0.0, 1.0));
+  }
   float steadyAt = 0.3 + 0.65 * aRand;
   float tick = floor(uTime * (9.0 + 22.0 * h1(aRand * 7.3)));
   float chance = 0.2 + 0.65 * p / steadyAt;
@@ -502,7 +534,7 @@ void main(){
   float gate = step(aOn, uHit);
   float spark = gate * exp(-(uHit - aOn) * 45.0);
   vI = on * (1.0 + pop * 0.9) * twinkle * gate * (1.0 + spark * 1.8);
-  vBody = smoothstep(0.0, 0.06, p) * gate;
+  vBody = smoothstep(0.0, 0.06, p) * gate * step(0.0, facing);
   gl_Position = projectionMatrix * modelViewMatrix * vec4(lp.xy, 0.0, 1.0);
   gl_PointSize = max(lp.z * 2.4, 2.6) * uDpr;
 }
