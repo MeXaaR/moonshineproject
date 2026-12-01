@@ -16,9 +16,9 @@ L'intro se joue à chaque chargement de la page. Trois animations existent, à c
 
 | Adresse | Animation |
 |---|---|
-| `/` ou `/?intro=meteor` | **Météore** : Lune déjà éclairée mais lisse, pluie d'étoiles filantes qui creuse les cratères et allume les LED une à une. |
+| `/` ou `/?intro=rotation` | **Rotation** : Lune en volume qui montre sa face cachée, sombre, puis tourne vers sa face éclairée ; le nom arrive de biais par le bord droit et s'allume en néon. |
+| `/?intro=meteor` | **Météore** : Lune déjà éclairée mais lisse, pluie d'étoiles filantes qui creuse les cratères et allume les LED une à une. |
 | `/?intro=waves` | **Waves** : effluves irisés qui construisent la Lune du centre vers le bord, puis le nom s'allume en néon. |
-| `/?intro=rotation` | **Rotation** : Lune en volume qui montre sa face cachée puis tourne ; le nom arrive de biais par le bord droit et s'allume en néon. |
 | `/?intro=short` | Version courte (développement). |
 
 L'animation par défaut se change dans `chosenIntro()` de `src/main.ts`.

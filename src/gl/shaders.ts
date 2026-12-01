@@ -196,7 +196,7 @@ void main(){
   vec3 moonCol = vec3(0.0);
   if (uMorph < 0.999) {
     vec2 q = rot(p, -uRot);
-    float back = 0.0, cs = 1.0, sn = 0.0;
+    float back = 0.0, cs = 1.0, sn = 0.0, faceLight = 1.0;
     if (uSpin != 0.0) {
       // vraie sphère : on retrouve quel point de la Lune se trouve sous ce pixel une fois la Lune tournée
       float zz = sqrt(max(0.0, 1.0 - r * r));
@@ -209,6 +209,8 @@ void main(){
       float even = acos(clamp(abs(mz), 0.0, 1.0)) / 1.5708;
       if (rq > 1e-4) q *= mix(1.0, even / rq, smoothstep(0.0, 0.6, abs(uSpin)));
       back = smoothstep(0.0, 0.5, -mz);   // 1 = face cachée
+      // parti pris assumé : la face cachée est dans l'ombre, la face avant est en pleine lumière
+      faceLight = mix(0.05, 1.0, smoothstep(-0.65, 0.0, mz));
     }
     vec4 t = texture2D(uMap, q * 0.5 + 0.5);
     float h0 = t.a;
@@ -251,6 +253,7 @@ void main(){
       float k = uIri * (0.35 + 0.65 * streak);
       sun = mix(sun, sun * ic * 1.6, k) + ic * streak * streak * 0.24 * uIri * limb;
     }
+    sun *= faceLight;
     if (uHit < 1.5) {
       sun *= mix(0.1, 1.0, uAwake);
       sun += (iri(p.x * 0.4 + p.y * 0.3 + uTime * 0.1) * 0.24 + cMoonWhite * 0.06) * ripple;

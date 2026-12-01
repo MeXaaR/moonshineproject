@@ -419,7 +419,7 @@ export function startStage(opts: StageOptions) {
     // la Lune s'assombrit un peu sous les LED pour qu'on lise le nom, comme sur scène
     moonU.uDim.value = mix(mix(1, 0.6, intro.light), 0.82, leave) + 0.25 * eclipse;
     moonU.uIri.value = mix(mix(0.75, 0.5, intro.light), 0.75, leave) * awake;
-    moonU.uGlow.value = mix(0.55, 0.3, leave) * mix(0.25, 1, awake);
+    moonU.uGlow.value = mix(0.55, 0.3, leave) * mix(0.25, 1, awake) * mix(1, 0.2, smooth(spinU.value / 2.2)); // halo éteint côté face cachée
     moonU.uReveal.value = reveal;
     moon.visible = intro.moonA > 0.001 && reveal > 0.001;
 
