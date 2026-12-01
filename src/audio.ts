@@ -1,8 +1,7 @@
 import gsap from 'gsap';
 
 function setupListenHint(
-  hint: HTMLElement, soundButton: HTMLButtonElement, ambience: HTMLAudioElement,
-  tracks: NodeListOf<HTMLAudioElement>, playAmbience: () => void,
+  hint: HTMLElement, ambience: HTMLAudioElement, tracks: NodeListOf<HTMLAudioElement>,
 ) {
   const controller = new AbortController();
   const options = { signal: controller.signal };
@@ -29,33 +28,9 @@ function setupListenHint(
   };
   const timeout = window.setTimeout(dismiss, 10_000);
 
-  const touchLayout = matchMedia('(hover: none), (pointer: coarse)');
-  const syncLayout = () => {
-    hint.toggleAttribute('data-docked', touchLayout.matches);
-    hint.style.removeProperty('transform');
-    if (touchLayout.matches) show();
-    else hint.hidden = true;
-  };
-  syncLayout();
-  touchLayout.addEventListener('change', syncLayout, options);
-
-  document.addEventListener('pointermove', event => {
-    if (touchLayout.matches) return;
-    if (event.pointerType !== 'mouse') return evaporate();
-    show();
-    const x = event.clientX + 14 + hint.offsetWidth < innerWidth
-      ? event.clientX + 14 : Math.max(4, event.clientX - hint.offsetWidth - 36);
-    const y = Math.min(event.clientY + 10, innerHeight - hint.offsetHeight - 4);
-    hint.style.transform = `translate(${x}px, ${y}px)`;
-  }, options);
-  document.addEventListener('pointerout', event => { if (!touchLayout.matches && !event.relatedTarget) evaporate(); }, options);
+  show();
   window.addEventListener('blur', evaporate, options);
-  window.addEventListener('focus', syncLayout, options);
-  document.addEventListener('click', event => {
-    if (!event.detail || !(event.target instanceof Element)) return;
-    if (soundButton.contains(event.target) || event.target.closest('.track-player, audio, [data-page-link]')) return;
-    playAmbience();
-  }, options);
+  window.addEventListener('focus', show, options);
   for (const audio of [ambience, ...tracks]) audio.addEventListener('playing', dismiss, options);
 }
 
@@ -129,7 +104,7 @@ export function setupAudio(
     }).catch(render);
   }
 
-  setupListenHint(document.getElementById('cursor-hint')!, soundButton, ambience, tracks, playAmbience);
+  setupListenHint(document.getElementById('listen-hint')!, ambience, tracks);
   ambience.addEventListener('play', render);
   ambience.addEventListener('pause', render);
   soundButton.addEventListener('click', () => {
