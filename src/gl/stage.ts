@@ -308,8 +308,9 @@ export function startStage(opts: StageOptions) {
     /* Lune : au centre de la bannière → décor géant, phase selon la section */
     const heroPose: Pose = {
       x: 0,
-      y: h * (mobile ? 0.1 : 0.08),
-      R: mobile ? Math.min(w * 0.42, h * 0.24) : Math.min(w, h) * 0.27,
+      y: h * (mobile ? 0.1 : 0.06),
+      // sur mobile, la Lune est bornée par la largeur de l'écran
+      R: mobile ? Math.min(w * 0.47, h * 0.3) : Math.min(w * 0.4, h * 0.35),
     };
     // la masse naît au centre et grossit au rythme où les particules s'y agglomèrent
     const grow = Math.pow(clamp01((intro.gather - S.GROW_T0) / (1 - S.GROW_T0)), S.GROW_EXP);
