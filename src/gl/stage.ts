@@ -11,6 +11,7 @@ import {
   Points,
   Scene,
   ShaderMaterial,
+  TextureLoader,
   Vector2,
   Vector3,
   Vector4,
@@ -19,11 +20,13 @@ import {
   type Blending,
   type IUniform,
 } from 'three';
-import { colors, iridescent, rgb } from '../theme';
+import { colors } from '../theme';
+import { themeUniforms } from './theme-uniforms';
 import { buildLogo, dockedLayout, moonLayout, TWO_LINES_BELOW, type LogoGrid } from '../logo/font';
 import * as S from './shaders';
+import drawingUrl from '../logo/moonshine.svg?url';
 import { introStart, meteorIntro, phasesIntro, rotationIntro, shortIntro, wavesIntro } from './intro';
-import { clamp01, createJourney, giantMoon, mix, mixPose, moonPhase, smooth, type Pose } from './journey';
+import { clamp01, createJourney, journeyMoon, mix, mixPose, smooth, type Pose } from './journey';
 
 export interface StageOptions {
   canvas: HTMLCanvasElement;
@@ -36,24 +39,6 @@ export interface StageOptions {
 }
 
 type Uniforms = Record<string, IUniform>;
-
-/** Tokens de theme.ts → uniforms GLSL partagés par tous les matériaux. */
-function themeUniforms(): Uniforms {
-  const v = (hex: string) => ({ value: new Vector3(...rgb(hex)) });
-  return {
-    cNight: v(colors.night),
-    cIndigo: v(colors.indigo),
-    cBlueViolet: v(colors.blueViolet),
-    cStageViolet: v(colors.stageViolet),
-    cLavender: v(colors.lavender),
-    cSilver: v(colors.silver),
-    cMoonWhite: v(colors.moonWhite),
-    cI0: v(iridescent[0]),
-    cI1: v(iridescent[1]),
-    cI2: v(iridescent[2]),
-    cI3: v(iridescent[3]),
-  };
-}
 
 export function startStage(opts: StageOptions) {
   const { canvas, scroller } = opts;
@@ -169,7 +154,11 @@ export function startStage(opts: StageOptions) {
   const starsU = { uTime: timeU, uDpr: dprU, uHalf: half, uDrift: { value: 0 }, uAlpha: { value: 0 } };
   add(new Points(starGeo, material(S.starsVert, S.starsFrag, starsU, AdditiveBlending)), 1);
 
+  let drawingReady = false;
+  const drawing = new TextureLoader().load(drawingUrl, () => { drawingReady = true; });
   const discUniforms = () => ({
+    uDrawing: { value: drawing },
+    uDrawingAmount: { value: 0 },
     uMap: { value: moonTarget.texture },
     uMorph: { value: 0 },
     uAlpha: { value: 0 },
@@ -187,6 +176,7 @@ export function startStage(opts: StageOptions) {
     uSpin: { value: 0 } as { value: number },
     uAwake: { value: 1 },
     uDark: { value: 0 },
+    uEclipseLight: { value: 0 },
     uFace: { value: 1 },
     uGlow: { value: 0.5 },
     uTexel: { value: 3 / texSize },
@@ -203,6 +193,7 @@ export function startStage(opts: StageOptions) {
   const eclipseU = discUniforms();
   eclipseU.uMorph.value = 1;
   eclipseU.uDark.value = 1;
+  eclipseU.uEclipseLight = coronaU.uAmount;
   eclipseU.uGlow.value = 0;
   const eclipseCd = add(new Mesh(quad, material(S.discVert, S.discFrag, eclipseU)), 4);
 
@@ -346,6 +337,10 @@ export function startStage(opts: StageOptions) {
     logoU.uPushFrom.value.set(dock.letters[1].x, dock.letters[1].y);
   }
 
+  const scrollHint = scroller.querySelector<HTMLElement>('.scroll-hint')!;
+  let hintTop = 0;
+  let hintOpacity = 1;
+
   function resize() {
     w = window.innerWidth;
     h = window.innerHeight;
@@ -362,12 +357,14 @@ export function startStage(opts: StageOptions) {
     smokeU.uRes.value.set(w, h);
     const twoLines = w < TWO_LINES_BELOW;
     if (!grid || grid.twoLines !== twoLines) buildLeds(twoLines);
+    hintTop = scrollHint.offsetTop;
   }
   resize();
 
   /* --- état --- */
   const intro = introStart();
   const journey = createJourney(scroller);
+  const technicalMoon = scroller.querySelector<HTMLElement>('.technical-moon')!;
   let j = 0; // position lissée dans le voyage
   let time = 0;
   let lag = 0; // progression du logo, en retard : sert à dessiner les traînées
@@ -390,7 +387,7 @@ export function startStage(opts: StageOptions) {
     smokeU.uTime.value = time;
     shiftU.value = time * 0.12 + scrollTop * 0.0025;
 
-    /* Lune : au centre de la bannière → décor géant, phase selon la section */
+    /* Lune : au centre de la bannière → logo mobile au fil des sections */
     const heroPose: Pose = {
       x: 0,
       y: h * (mobile ? 0.1 : 0.06),
@@ -400,9 +397,26 @@ export function startStage(opts: StageOptions) {
     // la Lune se fabrique sur place, du centre vers le bord, d'un seul mouvement continu
     const reveal = smooth(clamp01((intro.gather - S.FLOW_IN) / (S.BUILD_END - S.FLOW_IN)));
     const leave = smooth((j - 0.06) / 0.8);
-    const eclipse = clamp01(j - 3);
-    const moonPose = mixPose(heroPose, giantMoon(j, w, h, mobile), leave);
+    moonU.uDrawingAmount.value = drawingReady ? smooth((j - 0.1) / 0.83) : 0;
+    let technicalPose: Pose | undefined;
+    if (j > 3 && j < 5) {
+      const rect = technicalMoon.getBoundingClientRect();
+      const R = rect.width / 2;
+      // Lorsque le titre sort de l’écran, la Lune repart de son bord pour l’éclipse.
+      technicalPose = { x: rect.left + R - w / 2, y: Math.min(h / 2 + R, h / 2 - rect.top - R), R };
+    }
+    const moonPose = mixPose(heroPose, journeyMoon(j, w, h, mobile, technicalPose), leave);
     place(moon, moonPose, S.DISC_HALO);
+    // Le texte se fond dans le halo en approchant du bord inférieur de la Lune.
+    const moonBottom = h / 2 - moonPose.y + moonPose.R;
+    const fadeDistance = Math.min(64, h * 0.07);
+    const fadeStart = Math.max(0, hintTop - moonBottom - fadeDistance);
+    const opacity = 1 - smooth((scrollTop - fadeStart) / fadeDistance);
+    if (opacity !== hintOpacity) {
+      scrollHint.style.opacity = String(opacity);
+      scrollHint.style.visibility = opacity === 0 ? 'hidden' : 'visible';
+      hintOpacity = opacity;
+    }
     // intro Météore : la Lune est là dès le départ, à sa teinte et sa luminosité finales, mais lisse ;
     // ce sont les impacts qui creusent les cratères (`awake` < 1 l'assombrirait au départ)
     const meteorOn = opts.intro === 'meteor' && !intro.done;
@@ -419,13 +433,13 @@ export function startStage(opts: StageOptions) {
     ledU.uMoonR.value = heroPose.R;
     moonU.uAlpha.value = intro.moonA;
     const phasesOn = opts.intro === 'phases' && !intro.done;
-    const phase = moonPhase(j) - (phasesOn ? Math.PI * (1 - intro.light) * (1 - leave) : 0);
+    const phase = phasesOn ? -Math.PI * (1 - intro.light) * (1 - leave) : 0;
     const smoothTerminator = phasesOn ? (1 - smooth((intro.light - 0.82) / 0.18)) * (1 - leave) : 0;
     moonU.uSmoothTerminator.value = smoothTerminator;
     moonU.uSun.value.set(Math.sin(phase), 0.1 * (1 - smoothTerminator), Math.cos(phase)).normalize();
     ledU.uPhaseIgnition.value = phasesOn ? 1 - leave : 0;
     // la Lune s'assombrit un peu sous les LED pour qu'on lise le nom, comme sur scène
-    moonU.uDim.value = mix(mix(1, 0.6, intro.light), 0.82, leave) + 0.25 * eclipse;
+    moonU.uDim.value = mix(mix(1, 0.6, intro.light), 0.82, leave);
     moonU.uIri.value = mix(mix(0.75, 0.5, intro.light), 0.75, leave) * awake;
     moonU.uGlow.value = mix(0.55, 0.3, leave) * mix(0.25, 1, awake) * mix(1, 0.2, smooth(spinU.value / 2.2)); // halo éteint côté face cachée
     if (phasesOn) moonU.uGlow.value *= mix(0.055, 1, (1 + Math.cos(phase)) / 2);
@@ -451,6 +465,7 @@ export function startStage(opts: StageOptions) {
     ledU.uCore.value = mix(0.46, 0.4, big);
 
     /* éclipse : un CD passe devant la Lune */
+    const eclipse = clamp01(j - 4); // la section Contact suit la fiche technique
     eclipseCd.visible = corona.visible = eclipse > 0.001;
     if (eclipseCd.visible) {
       const s = smooth(eclipse / 0.95);
@@ -491,8 +506,9 @@ export function startStage(opts: StageOptions) {
     last = now;
     frame(dt);
   };
+  const offscreen = () => document.hidden || scroller.inert;
   const run = () => {
-    if (dead || raf || document.hidden) return;
+    if (dead || raf || offscreen()) return;
     last = performance.now();
     raf = requestAnimationFrame(tick);
   };
@@ -503,7 +519,7 @@ export function startStage(opts: StageOptions) {
 
   let timeline: gsap.core.Timeline | null = null;
   const onVisibility = () => {
-    if (document.hidden) {
+    if (offscreen()) {
       pause();
       timeline?.pause();
     } else {
@@ -534,12 +550,17 @@ export function startStage(opts: StageOptions) {
     pause();
     timeline?.kill();
     journey.kill();
+    scrollHint.style.removeProperty('opacity');
+    scrollHint.style.removeProperty('visibility');
+    drawing.dispose();
+    document.removeEventListener('sitepagechange', onVisibility);
     document.removeEventListener('visibilitychange', onVisibility);
     window.removeEventListener('resize', onResize);
     scroller.removeEventListener('scroll', hurry);
     canvas.removeEventListener('webglcontextlost', onLost);
   }
 
+  document.addEventListener('sitepagechange', onVisibility);
   document.addEventListener('visibilitychange', onVisibility);
   window.addEventListener('resize', onResize);
   scroller.addEventListener('scroll', hurry, { passive: true });
@@ -554,7 +575,7 @@ export function startStage(opts: StageOptions) {
       journey.refresh();
       opts.onIntroDone?.();
     });
-    if (document.hidden) timeline.pause();
+    if (offscreen()) timeline.pause();
     run();
   });
 

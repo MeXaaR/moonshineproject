@@ -1,0 +1,295 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="50.772727 51.772727 795.454546 795.454546">
+  <title>Moonshine Project</title>
+  <desc>Croissant de lune, didgeridoo et vagues à l’encre et à l’aquarelle, lettrage en petites LED.</desc>
+  <defs>
+    <circle id="forme-disque" cx="448.5" cy="449.5" r="308"/>
+    <radialGradient id="bord-du-lavis">
+      <stop offset=".74" stop-color="white"/>
+      <stop offset=".91" stop-color="white" stop-opacity=".85"/>
+      <stop offset="1" stop-color="white" stop-opacity=".48"/>
+    </radialGradient>
+    <mask id="fondu-du-lavis" maskContentUnits="objectBoundingBox">
+      <rect width="1" height="1" fill="url(#bord-du-lavis)"/>
+    </mask>
+    <linearGradient id="lavis-bleu" x1="0" y1=".3" x2=".95" y2=".65">
+      <stop stop-color="#26388f"/><stop offset=".53" stop-color="#304d9b"/><stop offset=".78" stop-color="#7388ab"/><stop offset="1" stop-color="#ded2c0"/>
+    </linearGradient>
+    <linearGradient id="bois" x2=".85" y2=".5"><stop stop-color="#eec489"/><stop offset=".47" stop-color="#bc8449"/><stop offset="1" stop-color="#d7a163"/></linearGradient>
+    <radialGradient id="ciel" cx=".49" cy=".1" r=".92"><stop stop-color="#203589"/><stop offset=".52" stop-color="#657eab"/><stop offset="1" stop-color="#abb4bb"/></radialGradient>
+    <filter id="lueur-ecume" color-interpolation-filters="sRGB">
+      <feGaussianBlur in="SourceGraphic" stdDeviation=".8" result="encre"/>
+      <feDropShadow in="encre" dx="0" dy="0" stdDeviation="3.2" flood-color="#c5e5ff" flood-opacity=".68"/>
+    </filter>
+    <filter id="grain" x="-2%" y="-2%" width="104%" height="104%" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="3" seed="12"/>
+      <feColorMatrix type="saturate" values="0"/>
+      <feComponentTransfer><feFuncA type="linear" slope=".19"/></feComponentTransfer>
+      <feComposite in2="SourceGraphic" operator="in"/>
+      <feBlend in2="SourceGraphic" mode="multiply"/>
+    </filter>
+  </defs>
+  <g stroke="#312734" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" filter="url(#grain)">
+    <use id="disque-interieur" href="#forme-disque" fill="url(#lavis-bleu)" stroke="none" mask="url(#fondu-du-lavis)"/>
+    <use id="contour-disque" href="#forme-disque" fill="none"/>
+    <path id="ciel-du-croissant" fill="url(#ciel)" stroke="none" d="M600 566 C550 627 435 649 363 589 C290 529 288 394 351 302 C396 244 452 221 535 233 C600 242 644 301 649 370 C664 460 644 515 600 566Z" opacity=".5"/>
+    <path id="ecume" fill="#f1f8ff" filter="url(#lueur-ecume)" d="M536 233 C514 229 489 220 481 203 C472 187 479 170 489 170 C498 169 500 179 493 182 C487 187 493 196 500 189 C514 174 495 155 477 166 C465 172 461 189 441 192 C412 198 391 175 389 145 C386 127 394 108 408 107 C427 105 435 124 426 151 C444 123 434 96 412 93 C380 88 365 106 357 138 C348 172 332 196 306 189 C284 185 280 164 289 151 C297 137 312 143 312 151 C309 158 300 164 307 169 C317 173 326 166 326 155 C326 139 309 126 295 133 C273 140 275 162 281 184 C288 208 286 229 270 235 C255 242 255 220 243 214 C236 212 231 218 237 225 C251 236 249 248 240 251 C222 257 201 237 178 240 C149 243 135 268 141 291 C147 312 169 316 179 302 C184 290 174 280 168 292 C171 304 158 307 153 293 C147 274 165 248 181 255 C208 259 205 293 192 319 C181 344 163 353 146 347 C136 344 139 330 151 334 C143 319 127 330 130 348 C132 370 155 391 162 412 C168 428 154 431 144 416 C137 403 132 401 128 405 C123 412 137 420 133 430 C126 445 101 445 99 434 C96 422 104 417 113 421 C121 420 119 407 112 405 C97 400 85 414 87 435 C88 456 107 460 124 451 C144 437 157 443 155 457 C153 471 142 472 128 476 C96 486 82 510 87 537 C90 556 106 565 117 554 C128 542 99 530 111 502 C118 485 148 477 155 489 C163 505 143 512 136 519 C125 533 139 547 150 535 C152 530 148 529 143 532 C134 524 156 513 162 525 C170 545 140 563 133 585 C122 615 128 641 147 643 C160 646 178 629 173 617 C169 610 163 612 160 621 C160 635 149 639 142 631 C132 615 143 586 164 578 C187 566 211 578 214 600 C219 622 204 648 216 658 C226 669 244 652 238 642 C232 644 230 652 223 649 C213 642 227 619 245 620 C268 619 272 643 259 657 C249 665 247 668 257 669 C267 671 275 647 292 649 C310 652 317 675 309 696 C303 712 287 716 280 704 C275 694 290 681 281 680 C264 681 267 715 282 722 C300 732 322 727 332 707 C346 679 366 674 370 692 C374 706 366 731 382 739 C398 747 421 744 426 726 C430 708 417 696 408 705 C400 713 405 720 413 714 C420 709 423 722 412 728 C397 736 382 725 389 704 C396 681 415 671 438 677 C455 682 466 698 478 692 C490 687 491 671 480 669 C471 668 470 678 477 679 C484 677 479 688 470 685 C455 681 460 661 479 653 L451 635 C359 628 282 553 276 451 C269 331 365 219 486 226 Q513 229 536 233Z"/>
+    <path id="croissant" fill="#93b3cc" d="M531 232 C457 217 381 246 342 310 C297 386 295 487 340 553 C392 637 522 646 599 565 C558 650 464 664 386 642 C293 619 239 541 241 435 C244 339 276 275 344 240 C406 209 467 215 508 224Z"/>
+    <path id="didgeridoo" fill="url(#bois)" d="M227 269 Q214 287 200 343 Q179 423 198 496 C217 573 272 617 344 641 C392 658 449 663 493 650 Q501 646 495 640 Q492 637 488 644 C439 651 395 641 358 622 C301 596 267 552 254 501 C243 449 246 403 263 368 Q279 332 298 304 Q306 282 272 274Z"/>
+    <path id="pavillon" fill="#302b24" d="M226 269 Q238 260 271 273 Q304 283 300 299 Q298 315 277 307 Q257 300 244 283 Q237 273 226 269Z"/>
+    <g id="bagues" fill="#d58a55" stroke-width="2">
+      <path d="M201 343 Q228 362 263 367 L260 376 Q224 372 198 352Z"/>
+      <path fill="#302b24" d="M197 364 Q224 379 257 382 L255 386 Q224 383 196 369Z"/>
+      <path d="M193 381 Q220 395 253 398 L251 408 Q217 404 192 391Z"/>
+      <path d="M194 474 Q221 487 250 471 L252 480 Q222 498 196 484Z"/>
+      <path fill="#302b24" d="M199 495 Q226 506 255 491 L256 495 Q228 510 201 500Z"/>
+      <path d="M204 513 Q233 523 259 506 L262 515 Q234 532 208 525Z"/>
+      <path d="M353 617 Q356 628 346 642 L351 644 Q360 632 358 620Z"/>
+      <path fill="#302b24" d="M365 623 Q367 635 358 646 L360 647 Q369 635 367 624Z"/>
+      <path d="M375 628 Q375 640 370 650 L377 651 Q384 640 383 631Z"/>
+    </g>
+    <g id="bout-guimbarde" transform="translate(470.04 200.07) scale(.33125)" fill="#262626" stroke="none">
+      <path id="cadre" d="M215 84 C272 92 327 108 365 127 Q374 133 385 128 C404 121 415 113 434 114 C469 113 485 139 485 169 C486 195 467 224 448 244 C428 266 392 282 370 259 C352 246 353 222 355 192 Q357 171 350 166 C314 147 272 139 215 127 Q209 126 210 120 Q211 116 217 117 C278 129 330 144 357 162 C369 171 365 194 372 215 C378 245 397 247 416 235 C438 225 460 195 465 173 C467 152 450 130 430 129 C414 127 395 140 379 142 Q371 143 363 138 C322 117 270 102 215 91Z"/>
+      <path id="languette" d="M170 96 C222 100 295 116 342 135 C378 149 424 184 455 208 C478 224 511 220 528 241 L534 248 Q520 263 504 265 C486 265 468 244 449 226 C414 194 370 162 339 146 C293 125 218 109 170 101Z M470 225 C482 238 494 252 506 254 Q514 253 521 248 C512 238 490 230 470 225Z" fill-rule="evenodd"/>
+    </g>
+  </g>
+  <g id="lettrage-led" fill="#fff9eb" stroke="#494359" stroke-width=".17" paint-order="stroke fill">
+    <g data-word="MOONSHINE" transform="translate(336.31 365) scale(8.2)">
+      <g data-letter="M">
+        <circle cx="0.13" cy="7.31" r=".44"/>
+        <circle cx="0.15" cy="5.95" r=".44"/>
+        <circle cx="0.15" cy="4.80" r=".44"/>
+        <circle cx="0.12" cy="3.50" r=".44"/>
+        <circle cx="0.13" cy="2.26" r=".44"/>
+        <circle cx="0.12" cy="1.07" r=".44"/>
+        <circle cx="0.07" cy="-0.06" r=".44"/>
+        <circle cx="0.96" cy="1.41" r=".44"/>
+        <circle cx="1.57" cy="2.74" r=".44"/>
+        <circle cx="2.18" cy="3.98" r=".44"/>
+        <circle cx="2.56" cy="2.57" r=".44"/>
+        <circle cx="3.17" cy="1.23" r=".44"/>
+        <circle cx="3.57" cy="0.09" r=".44"/>
+        <circle cx="3.77" cy="1.39" r=".44"/>
+        <circle cx="3.79" cy="2.96" r=".44"/>
+        <circle cx="3.95" cy="4.29" r=".44"/>
+        <circle cx="3.96" cy="5.84" r=".44"/>
+        <circle cx="4.16" cy="7.07" r=".44"/>
+      </g>
+      <g data-letter="O">
+        <circle cx="8.19" cy="0.23" r=".44"/>
+        <circle cx="7.09" cy="0.80" r=".44"/>
+        <circle cx="6.67" cy="2.07" r=".44"/>
+        <circle cx="6.38" cy="3.36" r=".44"/>
+        <circle cx="6.56" cy="4.83" r=".44"/>
+        <circle cx="6.80" cy="5.97" r=".44"/>
+        <circle cx="7.79" cy="6.78" r=".44"/>
+        <circle cx="8.84" cy="6.32" r=".44"/>
+        <circle cx="9.56" cy="5.06" r=".44"/>
+        <circle cx="9.79" cy="3.83" r=".44"/>
+        <circle cx="9.85" cy="2.36" r=".44"/>
+        <circle cx="9.35" cy="1.22" r=".44"/>
+      </g>
+      <g data-letter="O">
+        <circle cx="13.47" cy="0.01" r=".44"/>
+        <circle cx="12.58" cy="0.71" r=".44"/>
+        <circle cx="12.07" cy="1.92" r=".44"/>
+        <circle cx="12.02" cy="3.27" r=".44"/>
+        <circle cx="12.15" cy="4.78" r=".44"/>
+        <circle cx="12.58" cy="5.89" r=".44"/>
+        <circle cx="13.52" cy="6.80" r=".44"/>
+        <circle cx="14.63" cy="6.22" r=".44"/>
+        <circle cx="15.21" cy="5.06" r=".44"/>
+        <circle cx="15.39" cy="3.70" r=".44"/>
+        <circle cx="15.35" cy="2.26" r=".44"/>
+        <circle cx="14.76" cy="1.09" r=".44"/>
+      </g>
+      <g data-letter="N">
+        <circle cx="17.44" cy="7.04" r=".44"/>
+        <circle cx="17.55" cy="5.72" r=".44"/>
+        <circle cx="17.58" cy="4.20" r=".44"/>
+        <circle cx="17.69" cy="2.81" r=".44"/>
+        <circle cx="17.67" cy="1.41" r=".44"/>
+        <circle cx="17.79" cy="-0.04" r=".44"/>
+        <circle cx="18.40" cy="1.44" r=".44"/>
+        <circle cx="19.16" cy="2.68" r=".44"/>
+        <circle cx="19.68" cy="4.16" r=".44"/>
+        <circle cx="20.39" cy="5.49" r=".44"/>
+        <circle cx="20.91" cy="6.96" r=".44"/>
+        <circle cx="21.14" cy="5.52" r=".44"/>
+        <circle cx="21.11" cy="4.05" r=".44"/>
+        <circle cx="21.18" cy="2.78" r=".44"/>
+        <circle cx="21.17" cy="1.26" r=".44"/>
+        <circle cx="21.35" cy="0.00" r=".44"/>
+      </g>
+      <g data-letter="S">
+        <circle cx="27.17" cy="1.12" r=".44"/>
+        <circle cx="26.27" cy="0.49" r=".44"/>
+        <circle cx="25.27" cy="0.11" r=".44"/>
+        <circle cx="24.14" cy="0.67" r=".44"/>
+        <circle cx="23.77" cy="1.58" r=".44"/>
+        <circle cx="24.02" cy="2.69" r=".44"/>
+        <circle cx="25.22" cy="3.23" r=".44"/>
+        <circle cx="26.36" cy="3.62" r=".44"/>
+        <circle cx="27.13" cy="4.61" r=".44"/>
+        <circle cx="27.07" cy="5.59" r=".44"/>
+        <circle cx="26.41" cy="6.56" r=".44"/>
+        <circle cx="25.25" cy="6.82" r=".44"/>
+        <circle cx="24.15" cy="6.36" r=".44"/>
+        <circle cx="23.70" cy="5.37" r=".44"/>
+      </g>
+      <g data-letter="H">
+        <circle cx="29.40" cy="0.11" r=".44"/>
+        <circle cx="29.48" cy="1.50" r=".44"/>
+        <circle cx="29.44" cy="2.86" r=".44"/>
+        <circle cx="29.45" cy="4.35" r=".44"/>
+        <circle cx="29.44" cy="5.63" r=".44"/>
+        <circle cx="29.45" cy="7.15" r=".44"/>
+        <circle cx="30.65" cy="3.13" r=".44"/>
+        <circle cx="31.79" cy="3.23" r=".44"/>
+        <circle cx="32.99" cy="0.02" r=".44"/>
+        <circle cx="32.88" cy="1.36" r=".44"/>
+        <circle cx="32.91" cy="2.87" r=".44"/>
+        <circle cx="32.77" cy="4.15" r=".44"/>
+        <circle cx="32.81" cy="5.68" r=".44"/>
+        <circle cx="32.65" cy="6.97" r=".44"/>
+      </g>
+      <g data-letter="I">
+        <circle cx="35.03" cy="-0.03" r=".44"/>
+        <circle cx="35.15" cy="1.26" r=".44"/>
+        <circle cx="35.08" cy="2.77" r=".44"/>
+        <circle cx="35.13" cy="4.16" r=".44"/>
+        <circle cx="35.01" cy="5.54" r=".44"/>
+        <circle cx="35.10" cy="7.02" r=".44"/>
+      </g>
+      <g data-letter="N">
+        <circle cx="37.59" cy="6.83" r=".44"/>
+        <circle cx="37.52" cy="5.38" r=".44"/>
+        <circle cx="37.67" cy="4.16" r=".44"/>
+        <circle cx="37.59" cy="2.70" r=".44"/>
+        <circle cx="37.70" cy="1.45" r=".44"/>
+        <circle cx="37.63" cy="0.12" r=".44"/>
+        <circle cx="38.42" cy="1.39" r=".44"/>
+        <circle cx="39.06" cy="2.74" r=".44"/>
+        <circle cx="39.76" cy="3.91" r=".44"/>
+        <circle cx="40.38" cy="5.37" r=".44"/>
+        <circle cx="41.03" cy="6.58" r=".44"/>
+        <circle cx="41.14" cy="5.32" r=".44"/>
+        <circle cx="41.15" cy="3.95" r=".44"/>
+        <circle cx="41.14" cy="2.66" r=".44"/>
+        <circle cx="41.13" cy="1.41" r=".44"/>
+        <circle cx="41.27" cy="0.01" r=".44"/>
+      </g>
+      <g data-letter="E">
+        <circle cx="46.86" cy="0.08" r=".44"/>
+        <circle cx="45.75" cy="0.07" r=".44"/>
+        <circle cx="44.62" cy="0.17" r=".44"/>
+        <circle cx="43.52" cy="0.08" r=".44"/>
+        <circle cx="43.57" cy="1.60" r=".44"/>
+        <circle cx="43.57" cy="2.89" r=".44"/>
+        <circle cx="43.59" cy="4.41" r=".44"/>
+        <circle cx="43.55" cy="5.78" r=".44"/>
+        <circle cx="43.63" cy="7.17" r=".44"/>
+        <circle cx="44.71" cy="3.23" r=".44"/>
+        <circle cx="46.03" cy="3.14" r=".44"/>
+        <circle cx="44.72" cy="7.24" r=".44"/>
+        <circle cx="45.99" cy="7.17" r=".44"/>
+        <circle cx="47.10" cy="7.24" r=".44"/>
+      </g>
+    </g>
+    <g data-word="PROJECT" transform="translate(378.34 456) scale(8.2)">
+      <g data-letter="P">
+        <circle cx="0.14" cy="7.20" r=".44"/>
+        <circle cx="0.10" cy="5.67" r=".44"/>
+        <circle cx="0.03" cy="4.35" r=".44"/>
+        <circle cx="0.07" cy="2.88" r=".44"/>
+        <circle cx="-0.01" cy="1.48" r=".44"/>
+        <circle cx="0.04" cy="0.14" r=".44"/>
+        <circle cx="1.19" cy="-0.04" r=".44"/>
+        <circle cx="2.52" cy="0.36" r=".44"/>
+        <circle cx="3.12" cy="1.27" r=".44"/>
+        <circle cx="3.08" cy="2.57" r=".44"/>
+        <circle cx="2.05" cy="3.24" r=".44"/>
+        <circle cx="1.06" cy="3.33" r=".44"/>
+      </g>
+      <g data-letter="R">
+        <circle cx="5.50" cy="7.10" r=".44"/>
+        <circle cx="5.48" cy="5.65" r=".44"/>
+        <circle cx="5.68" cy="4.39" r=".44"/>
+        <circle cx="5.67" cy="2.86" r=".44"/>
+        <circle cx="5.88" cy="1.55" r=".44"/>
+        <circle cx="5.84" cy="0.14" r=".44"/>
+        <circle cx="7.19" cy="0.12" r=".44"/>
+        <circle cx="8.26" cy="0.55" r=".44"/>
+        <circle cx="8.77" cy="1.56" r=".44"/>
+        <circle cx="8.25" cy="2.78" r=".44"/>
+        <circle cx="7.19" cy="3.22" r=".44"/>
+        <circle cx="6.50" cy="3.54" r=".44"/>
+        <circle cx="7.11" cy="4.60" r=".44"/>
+        <circle cx="7.77" cy="5.86" r=".44"/>
+        <circle cx="8.64" cy="7.08" r=".44"/>
+      </g>
+      <g data-letter="O">
+        <circle cx="12.27" cy="0.01" r=".44"/>
+        <circle cx="11.39" cy="0.69" r=".44"/>
+        <circle cx="10.90" cy="1.86" r=".44"/>
+        <circle cx="10.87" cy="3.18" r=".44"/>
+        <circle cx="11.01" cy="4.65" r=".44"/>
+        <circle cx="11.46" cy="5.72" r=".44"/>
+        <circle cx="12.41" cy="6.62" r=".44"/>
+        <circle cx="13.51" cy="6.05" r=".44"/>
+        <circle cx="14.07" cy="4.92" r=".44"/>
+        <circle cx="14.24" cy="3.60" r=".44"/>
+        <circle cx="14.18" cy="2.20" r=".44"/>
+        <circle cx="13.57" cy="1.07" r=".44"/>
+      </g>
+      <g data-letter="J">
+        <circle cx="19.58" cy="-0.07" r=".44"/>
+        <circle cx="19.57" cy="1.53" r=".44"/>
+        <circle cx="19.49" cy="2.89" r=".44"/>
+        <circle cx="19.46" cy="4.37" r=".44"/>
+        <circle cx="19.20" cy="5.76" r=".44"/>
+        <circle cx="18.63" cy="6.77" r=".44"/>
+        <circle cx="17.38" cy="7.12" r=".44"/>
+        <circle cx="16.51" cy="6.37" r=".44"/>
+      </g>
+      <g data-letter="E">
+        <circle cx="25.13" cy="0.09" r=".44"/>
+        <circle cx="23.89" cy="0.19" r=".44"/>
+        <circle cx="22.87" cy="0.11" r=".44"/>
+        <circle cx="21.68" cy="0.24" r=".44"/>
+        <circle cx="21.87" cy="1.49" r=".44"/>
+        <circle cx="21.88" cy="2.90" r=".44"/>
+        <circle cx="22.01" cy="4.27" r=".44"/>
+        <circle cx="22.02" cy="5.58" r=".44"/>
+        <circle cx="22.15" cy="7.02" r=".44"/>
+        <circle cx="23.07" cy="3.05" r=".44"/>
+        <circle cx="24.34" cy="3.19" r=".44"/>
+        <circle cx="23.29" cy="6.92" r=".44"/>
+        <circle cx="24.47" cy="7.03" r=".44"/>
+        <circle cx="25.69" cy="6.99" r=".44"/>
+      </g>
+      <g data-letter="C">
+        <circle cx="30.88" cy="0.77" r=".44"/>
+        <circle cx="29.97" cy="0.08" r=".44"/>
+        <circle cx="28.77" cy="0.38" r=".44"/>
+        <circle cx="28.05" cy="1.53" r=".44"/>
+        <circle cx="27.68" cy="2.72" r=".44"/>
+        <circle cx="27.62" cy="4.23" r=".44"/>
+        <circle cx="27.87" cy="5.43" r=".44"/>
+        <circle cx="28.59" cy="6.51" r=".44"/>
+        <circle cx="29.82" cy="6.82" r=".44"/>
+        <circle cx="30.81" cy="6.17" r=".44"/>
+      </g>
+      <g data-letter="T">
+        <circle cx="33.05" cy="0.00" r=".44"/>
+        <circle cx="34.21" cy="-0.10" r=".44"/>
+        <circle cx="35.26" cy="-0.07" r=".44"/>
+        <circle cx="36.49" cy="0.00" r=".44"/>
+        <circle cx="34.81" cy="1.23" r=".44"/>
+        <circle cx="34.95" cy="2.74" r=".44"/>
+        <circle cx="34.87" cy="4.07" r=".44"/>
+        <circle cx="34.98" cy="5.65" r=".44"/>
+        <circle cx="34.92" cy="7.01" r=".44"/>
+      </g>
+    </g>
+  </g>
+</svg>

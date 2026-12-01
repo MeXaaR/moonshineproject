@@ -1,4 +1,6 @@
+import { readFileSync } from 'node:fs';
 import { defineConfig, type Plugin } from 'vite';
+import { concertPhotos } from './src/concert-photos.ts';
 import { colors, iridescent, cssVariables } from './src/theme.ts';
 
 /** Injecte les tokens de `src/theme.ts` dans le HTML : variables CSS, theme-color, favicon. */
@@ -15,7 +17,9 @@ function themePlugin(): Plugin {
     name: 'moonshine-theme',
     transformIndexHtml(html) {
       return {
-        html: html.replace('%THEME_COLOR%', colors.night),
+        html: html.replace('%THEME_COLOR%', colors.night)
+          .replace('<!-- photos-selection -->', () => concertPhotos(true))
+          .replace('<!-- photos-album -->', () => concertPhotos(false)),
         tags: [
           { tag: 'style', attrs: { id: 'theme-tokens' }, children: cssVariables(), injectTo: 'head-prepend' },
           {
@@ -30,6 +34,20 @@ function themePlugin(): Plugin {
 }
 
 export default defineConfig({
-  plugins: [themePlugin()],
-  build: { target: 'es2022', chunkSizeWarningLimit: 700 },
+  plugins: [
+    {
+      name: 'moonshine-pages',
+      transformIndexHtml: {
+        order: 'pre',
+        handler: html => html.replace('<!-- site-content -->', () =>
+          readFileSync(new URL('./src/site.html', import.meta.url), 'utf8')),
+      },
+    },
+    themePlugin(),
+  ],
+  build: {
+    target: 'es2022',
+    chunkSizeWarningLimit: 700,
+    rolldownOptions: { input: ['index.html', 'galerie/index.html', 'mentions-legales/index.html'] },
+  },
 });

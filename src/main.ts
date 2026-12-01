@@ -1,3 +1,4 @@
+import { setupNavigation } from './navigation';
 import { setupAudio } from './audio';
 import { logoSvg } from './logo/svg';
 import { TWO_LINES_BELOW } from './logo/font';
@@ -8,12 +9,9 @@ const canvas = document.getElementById('stage') as HTMLCanvasElement;
 
 setupAudio(
   document.getElementById('sound') as HTMLButtonElement,
-  document.getElementById('listen') as HTMLButtonElement | null,
+  document.getElementById('ambience') as HTMLAudioElement,
+  document.querySelectorAll<HTMLAudioElement>('.tracks audio'),
 );
-
-// le conteneur qui défile prend le focus : flèches / espace / page suivante fonctionnent d'emblée
-scroller.focus({ preventScroll: true });
-scroller.scrollTop = 0;
 
 /** Version statique : logo en SVG, Lune et fond en CSS, aucune animation de scène. */
 function staticMode() {
@@ -91,29 +89,33 @@ function splitTagline() {
   walk(el);
 }
 
-const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+function startHome() {
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-if (reducedMotion || !webglAvailable()) {
-  staticMode();
-} else {
-  // texte et structure d'abord ; la scène WebGL est chargée ensuite, dans un fichier séparé
-  const intro = chosenIntro();
-  splitTagline();
-  requestAnimationFrame(() => {
-    import('./gl/stage')
-      .then(({ startStage }) =>
-        startStage({
-          canvas,
-          scroller,
-          intro,
-          onReady: () => root.classList.add('gl'),
-          onIntroDone: () => root.classList.add('intro-done'),
-          onFail: staticMode,
-        }),
-      )
-      .catch((err) => {
-        console.warn('[moonshine] scène WebGL indisponible, version statique', err);
-        staticMode();
-      });
-  });
+  if (reducedMotion || !webglAvailable()) {
+    staticMode();
+  } else {
+    // texte et structure d'abord ; la scène WebGL est chargée ensuite, dans un fichier séparé
+    const intro = chosenIntro();
+    splitTagline();
+    requestAnimationFrame(() => {
+      import('./gl/stage')
+        .then(({ startStage }) =>
+          startStage({
+            canvas,
+            scroller,
+            intro,
+            onReady: () => root.classList.add('gl'),
+            onIntroDone: () => root.classList.add('intro-done'),
+            onFail: staticMode,
+          }),
+        )
+        .catch((err) => {
+          console.warn('[moonshine] scène WebGL indisponible, version statique', err);
+          staticMode();
+        });
+    });
+  }
 }
+
+setupNavigation(startHome);

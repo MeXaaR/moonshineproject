@@ -1,26 +1,4 @@
-/**
- * Logo « MOONSHINE PROJECT » en matrice de points LED, généré en code.
- * Police 5×7, toutes les lettres dans la même grille : les O de MOON sont les mêmes
- * que celui de PROJECT (un peu tassés, comme sur la Lune de scène).
- */
-const GLYPHS: Record<string, string[]> = {
-  M: ['10001', '11011', '10101', '10101', '10001', '10001', '10001'],
-  O: ['01110', '10001', '10001', '10001', '10001', '10001', '01110'],
-  N: ['10001', '11001', '11001', '10101', '10011', '10011', '10001'],
-  S: ['01111', '10000', '10000', '01110', '00001', '00001', '11110'],
-  H: ['10001', '10001', '10001', '11111', '10001', '10001', '10001'],
-  I: ['111', '010', '010', '010', '010', '010', '111'],
-  E: ['11111', '10000', '10000', '11110', '10000', '10000', '11111'],
-  P: ['11110', '10001', '10001', '11110', '10000', '10000', '10000'],
-  R: ['11110', '10001', '10001', '11110', '10100', '10010', '10001'],
-  J: ['00111', '00010', '00010', '00010', '00010', '10010', '01100'],
-  C: ['01110', '10001', '10000', '10000', '10000', '10001', '01110'],
-  T: ['11111', '00100', '00100', '00100', '00100', '00100', '00100'],
-};
-const WORDS = ['MOONSHINE', 'PROJECT'] as const;
-const ROWS = 7;
-const WORD_GAP = 4;
-const LINE_GAP = 2;
+import drawing from './moonshine.svg?raw';
 
 export interface Dot {
   /** colonne / ligne dans la grille (unités = pas entre deux LED) */
@@ -39,29 +17,34 @@ export interface LogoGrid {
   twoLines: boolean;
 }
 
-const wordWidth = (word: string) => [...word].reduce((sum, ch, i) => sum + GLYPHS[ch][0].length + (i ? 1 : 0), 0);
+// Le dessin SVG est la source des positions des diodes, sur scène comme dans le médaillon.
+const artwork = new DOMParser().parseFromString(drawing, 'image/svg+xml');
+const words = Array.from(artwork.querySelectorAll('[data-word]'), word => {
+  const glyphs = Array.from(word.children, letter => Array.from(letter.querySelectorAll('circle'), led => ({
+    x: Number(led.getAttribute('cx')),
+    y: Number(led.getAttribute('cy')),
+  })));
+  const xs = glyphs.flat().map(dot => dot.x);
+  return { glyphs, left: Math.min(...xs), width: Math.max(...xs) - Math.min(...xs) };
+});
 
 export function buildLogo(twoLines: boolean): LogoGrid {
-  const widths = WORDS.map(wordWidth);
-  const cols = twoLines ? Math.max(...widths) : widths[0] + WORD_GAP + widths[1];
-  const rows = twoLines ? ROWS * 2 + LINE_GAP : ROWS;
+  const wordGap = 4;
+  const width = twoLines ? Math.max(...words.map(w => w.width)) : words[0].width + wordGap + words[1].width;
   const dots: Dot[] = [];
-  const letters: { x: number; y: number }[] = [];
-  WORDS.forEach((word, w) => {
-    let x0 = twoLines ? Math.round((cols - widths[w]) / 2) : w === 0 ? 0 : widths[0] + WORD_GAP;
-    const y0 = twoLines ? w * (ROWS + LINE_GAP) : 0;
-    for (const ch of word) {
-      const letter = letters.length;
-      letters.push({ x: x0 + (GLYPHS[ch][0].length - 1) / 2, y: y0 + (ROWS - 1) / 2 });
-      GLYPHS[ch].forEach((row, y) =>
-        [...row].forEach((bit, x) => {
-          if (bit === '1') dots.push({ x: x0 + x, y: y0 + y, letter });
-        }),
-      );
-      x0 += GLYPHS[ch][0].length + 1;
+  const letters: LogoGrid['letters'] = [];
+  words.forEach((word, row) => {
+    const start = twoLines ? (width - word.width) / 2 : row * (words[0].width + wordGap);
+    const dx = start - word.left;
+    const dy = twoLines ? row * 11.55 : 0;
+    for (const glyph of word.glyphs) {
+      const index = letters.length;
+      const xs = glyph.map(dot => dot.x);
+      letters.push({ x: dx + (Math.min(...xs) + Math.max(...xs)) / 2, y: dy + 3.5 });
+      for (const dot of glyph) dots.push({ x: dx + dot.x, y: dy + dot.y, letter: index });
     }
   });
-  return { dots, letters, cols, rows, twoLines };
+  return { dots, letters, cols: width + 1, rows: twoLines ? 19.55 : 8, twoLines };
 }
 
 export interface LogoLayout {

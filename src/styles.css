@@ -73,6 +73,34 @@ body {
   mask-image: linear-gradient(to bottom, transparent calc(var(--bar) - 4px), #000 calc(var(--bar) + 44px));
 }
 
+@media (any-hover: hover) and (any-pointer: fine) {
+  :root, :root :is(a, button, input, [tabindex]) {
+    cursor: url('./neon-cursor.svg') 35 5, auto;
+  }
+}
+#cursor-hint {
+  position: fixed;
+  inset: 0 auto auto 0;
+  z-index: 8;
+  pointer-events: none;
+  padding: .65rem 1.15rem;
+}
+#cursor-hint svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: rgb(var(--night-rgb) / .93);
+  stroke: var(--lavender);
+  stroke-width: 1;
+}
+#cursor-hint span {
+  position: relative;
+  color: transparent;
+  background: var(--cursor-neon);
+  background-clip: text;
+}
+
 /* ---------- bandeau du haut ---------- */
 
 .topbar {
@@ -221,30 +249,31 @@ body {
   35% { opacity: 1; }
   100% { opacity: 0; transform: translate(4%, 0) scale(0.95, 0.6); }
 }
-/* Portraits des deux artistes de chaque côté de la Lune. Les bords sont fondus par un masque
-   (le noir du masque n'est pas une couleur affichée) : on ne devine pas le cadre de la photo.
-   Ils apparaissent en vapeur, comme le sous-titre, une fois le nom allumé. */
+/* Silhouettes détourées, à la même hauteur de part et d’autre de la Lune. */
 .portrait {
   position: absolute;
-  top: 44%;
-  width: min(27vw, 46vh);
-  aspect-ratio: 1;
+  bottom: 1.5svh;
+  height: min(43vw, 66svh);
   margin: 0;
-  transform: translate(-50%, -50%);
   pointer-events: none;
-  -webkit-mask-image: radial-gradient(closest-side, rgb(0 0 0) 36%, transparent 97%);
-  mask-image: radial-gradient(closest-side, rgb(0 0 0) 36%, transparent 97%);
+  mask-image: linear-gradient(to bottom, black 84%, transparent);
 }
-.portrait--left { left: 13.5%; }
-.portrait--right { left: 86.5%; }
-.portrait img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.gl .portrait { opacity: 0; filter: blur(28px); transform: translate(-50%, -57%) scale(1.3); }
+.portrait--left { left: 0; transform-origin: bottom left; }
+.portrait--right { right: 0; transform-origin: bottom right; }
+.portrait img {
+  display: block;
+  width: auto;
+  height: 100%;
+  filter: brightness(.774);
+  mask-image: linear-gradient(to right, transparent, black 14%, black 86%, transparent);
+}
+.gl .portrait { position: fixed; opacity: 0; filter: blur(28px); }
 .gl.intro-done .portrait { animation: portrait-in 2.8s cubic-bezier(0.2, 0.7, 0.2, 1) 0.4s forwards; }
 .gl.intro-done .portrait--right { animation-delay: 0.9s; }
 @keyframes portrait-in {
-  0% { opacity: 0; filter: blur(28px); transform: translate(-50%, -57%) scale(1.3); }
+  0% { opacity: 0; filter: blur(28px); transform: scale(1.12); }
   45% { opacity: 0.6; }
-  100% { opacity: 0.95; filter: blur(0); transform: translate(-50%, -50%); }
+  100% { opacity: 0.95; filter: blur(0); transform: scale(1); }
 }
 
 .scroll-hint {
@@ -256,10 +285,12 @@ body {
   justify-items: center;
   gap: 10px;
   color: var(--muted);
+  text-decoration: none;
+}
+.scroll-hint, #cursor-hint {
   font-size: 0.78rem;
   letter-spacing: 0.16em;
   text-transform: uppercase;
-  text-decoration: none;
   white-space: nowrap;
 }
 .scroll-hint i {
@@ -277,6 +308,18 @@ body {
 
 /* ---------- sections du voyage ---------- */
 
+.duo-emblem { display: block; width: min(60vw, 18rem); height: auto; margin: 0 auto 2rem; }
+.gl .duo-emblem { display: none; }
+@media (min-width: 760px) {
+  .phase .panel { width: min(41vw, 35rem); }
+  :is(.phase--left, .phase--right) .panel { width: calc(50% - 1vw); }
+  .duo-emblem { position: absolute; left: 67%; top: 50%; width: min(28vw, 24rem); transform: translateY(-50%); }
+  .phase--right .duo-emblem { left: auto; right: 67%; }
+  .phase--center .duo-emblem { position: static; transform: none; }
+  .gl .phase--center { padding-top: 57vh; }
+  .phase--center .panel--wide { width: min(100%, 62rem); }
+}
+
 .phase {
   position: relative;
   min-height: 125vh;
@@ -284,8 +327,8 @@ body {
   align-items: center;
   padding: 16vh var(--gutter);
 }
-.phase--left .panel { justify-self: start; margin-left: clamp(0px, 5vw, 6rem); }
-.phase--right .panel { justify-self: end; margin-right: clamp(0px, 5vw, 6rem); }
+.phase--left .panel { justify-self: start; }
+.phase--right .panel { justify-self: end; }
 .phase--center .panel { justify-self: center; }
 .phase--last {
   min-height: 115vh;
@@ -295,7 +338,8 @@ body {
 /* voile sombre : le texte reste lisible devant la Lune */
 .panel {
   width: min(100%, 35rem);
-  padding: clamp(1.4rem, 3.2vw, 2.6rem);
+  --panel-padding: clamp(1.4rem, 3.2vw, 2.6rem);
+  padding: var(--panel-padding);
   border: 1px solid var(--line);
   border-radius: 22px;
   background:
@@ -307,30 +351,50 @@ body {
 .panel--contact { text-align: center; }
 .panel > :last-child { margin-bottom: 0; }
 
-.eyebrow {
-  display: flex;
-  align-items: center;
-  gap: 0.7em;
-  margin: 0 0 1.1rem;
-  color: var(--muted);
-  font-size: 0.78rem;
-  font-weight: 600;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
+#technique {
+  display: block;
+  scroll-margin-top: var(--bar);
+  padding: clamp(7rem, 15vh, 12rem) var(--gutter);
 }
-.panel--contact .eyebrow { justify-content: center; }
-
-.moon-icon {
-  width: 1.15em;
-  height: 1.15em;
-  border-radius: 50%;
-  box-shadow: 0 0 0 1px rgb(var(--moon-white-rgb) / 0.55);
-  flex: none;
+.phase .panel--technical { width: 100%; --tech-moon-size: clamp(3rem, 8vw, 6rem); }
+/* Une ouverture dans le fond de la carte laisse voir la Lune animée du canvas. */
+.gl .panel--technical {
+  --moon-center: calc(1px + var(--panel-padding) + var(--tech-moon-size) / 2);
+  mask-image: radial-gradient(circle at var(--moon-center) var(--moon-center),
+    transparent calc(var(--tech-moon-size) * .48), black calc(var(--tech-moon-size) * .63));
 }
-.moon-icon--first { background: linear-gradient(90deg, transparent 50%, var(--moon-white) 50%); }
-.moon-icon--full { background: var(--moon-white); }
-.moon-icon--last { background: linear-gradient(90deg, var(--moon-white) 50%, transparent 50%); }
-.moon-icon--eclipse { background: var(--night); box-shadow: 0 0 0 2px var(--iri-1), 0 0 8px 2px var(--iri-2); }
+.technical-head { padding-bottom: clamp(1.75rem, 3vw, 3rem); }
+.technical-title { display: flex; align-items: flex-start; gap: clamp(.75rem, 2vw, 2rem); }
+.technical-title h2 { margin: 0; }
+.technical-head h3 { margin: 1.25rem 0 0; }
+.technical-head .lead { margin: .35rem 0 0; }
+.technical-moon { order: -1; width: var(--tech-moon-size); aspect-ratio: 1; flex: none; }
+.technical-moon .duo-emblem { position: static; transform: none; margin: 0; width: 100%; height: 100%; }
+.tech-block { min-width: 0; padding-block: clamp(1.75rem, 3vw, 3rem); border-top: 1px solid var(--line); }
+.tech-block h3 { margin-bottom: 1rem; }
+.tech-block p:last-child { margin-bottom: 0; }
+.tech-pair { display: grid; gap: clamp(1.75rem, 3vw, 3rem); }
+.tech-pair > div { min-width: 0; }
+.tech-pair p, .tech-pair li { max-width: 62ch; }
+.technical ul { padding-inline-start: 1.15em; }
+.technical li + li { margin-top: .55em; }
+.patch-scroll { overflow-x: auto; }
+.patch-scroll table { width: 100%; border-collapse: collapse; line-height: 1.45; }
+.patch-scroll :is(th, td) { text-align: left; vertical-align: top; padding: .65rem clamp(.38rem, .7vw, .75rem); border-bottom: 1px solid var(--line); }
+.patch-scroll thead { color: var(--moon-white); background: rgb(var(--indigo-rgb) / .64); }
+.patch-scroll tbody th { color: var(--moon-white); }
+.stage-plan-link { display: block; cursor: zoom-in; }
+.stage-plan { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: 12px; }
+.technical-thanks { padding-bottom: .5rem; text-align: center; }
+.technical-thanks p { max-width: 62ch; margin-inline: auto; text-wrap: pretty; }
+.tech-signature { font-family: var(--font-display); font-weight: 700; color: var(--moon-white); }
+.tech-heart { color: var(--iri-1); }
+@media (min-width: 760px) {
+  .tech-pair { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 759.98px) {
+  .patch-scroll table { min-width: 26rem; }
+}
 
 h2 {
   margin: 0 0 1rem;
@@ -372,104 +436,112 @@ a:hover { text-decoration-color: var(--iri-1); }
   border-radius: 12px;
 }
 
-/* gros bouton « Écouter » : seul endroit (avec l'éclipse) où l'irisé apparaît dans l'interface */
-.listen {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.9rem;
-  margin: 0.4rem 0 1.4rem;
-  padding: 0.55rem 1.9rem 0.55rem 0.55rem;
-  border: 0;
-  border-radius: 999px;
-  background: var(--moon-white);
-  color: var(--night);
-  font: 700 1.25rem / 1 var(--font-display);
-  cursor: pointer;
-  box-shadow: 0 0 0 0 rgb(var(--moon-white-rgb) / 0.4);
-  transition: transform 0.25s ease, box-shadow 0.4s ease;
-}
-.listen:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 0 0 8px rgb(var(--moon-white-rgb) / 0.12);
-}
-.listen__icon {
-  position: relative;
-  width: 3.4rem;
-  height: 3.4rem;
-  border-radius: 50%;
-  background: var(--iridescent-conic);
-}
-.listen[aria-pressed='true'] .listen__icon {
-  animation: spin 3.2s linear infinite;
-}
-.listen__icon::before { /* trou du CD */
-  content: '';
-  position: absolute;
-  inset: 34%;
-  border-radius: 50%;
-  background: var(--moon-white);
-  box-shadow: 0 0 0 3px rgb(var(--night-rgb) / 0.25);
-}
-@keyframes spin { to { transform: rotate(1turn); } }
-
-.tracks {
-  list-style: none;
-  margin: 0 0 1.1rem;
-  padding: 0;
-}
+.tracks { scroll-margin-top: calc(var(--bar) + 2rem); list-style: none; padding: 0; margin: 1.4rem 0 0; }
 .tracks li {
-  display: flex;
-  gap: 1rem;
-  padding: 0.6rem 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: .65rem;
+  padding: .55rem 0;
   border-top: 1px solid var(--line);
 }
-.tracks span { color: var(--muted); font-variant-numeric: tabular-nums; }
-.tracks em { margin-left: auto; color: var(--muted); font-style: normal; font-variant-numeric: tabular-nums; }
+.tracks span { font-weight: 600; color: var(--moon-white); }
+.tracks audio[controls] { width: clamp(7rem, 27vw, 13rem); }
+.track-player { display: flex; align-items: center; gap: .45rem; }
+.track-player button {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  color: var(--moon-white);
+  background: var(--indigo);
+  cursor: pointer;
+}
+.track-player button::before {
+  content: '';
+  border-block: .32rem solid transparent;
+  border-left: .52rem solid currentColor;
+  margin-left: .12rem;
+}
+.track-player button[data-playing]::before {
+  width: .56rem;
+  height: .7rem;
+  margin: 0;
+  border: 0;
+  border-inline: .19rem solid currentColor;
+}
+.track-player input { width: clamp(3rem, 8vw, 5.5rem); margin: 0; height: 2.5rem; accent-color: var(--lavender); }
+
+
 .links { color: var(--muted); font-size: 0.95em; }
 
-.videos {
+.concert-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 1.1rem;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(.35rem, 1.15vw, 1rem);
 }
-.video { display: grid; gap: 0.15rem; text-decoration: none; }
-.video strong { font: 700 1.05rem / 1.3 var(--font-display); }
-.video small { color: var(--muted); font-size: 0.85rem; }
-.video__thumb {
-  position: relative;
-  aspect-ratio: 16 / 9;
-  margin-bottom: 0.6rem;
-  border-radius: 12px;
-  border: 1px solid var(--line);
-  background:
-    radial-gradient(60% 80% at 75% 30%, rgb(var(--lavender-rgb) / 0.5), transparent 70%),
-    radial-gradient(70% 90% at 15% 90%, rgb(var(--stage-violet-rgb) / 0.55), transparent 70%),
-    var(--indigo);
-  transition: border-color 0.3s, transform 0.3s;
+.concert-grid a {
+  display: block;
+  overflow: hidden;
+  border-radius: .4rem;
+  background: var(--night);
 }
-.video:hover .video__thumb { border-color: var(--moon-white); transform: translateY(-3px); }
-.video__thumb i {
-  position: absolute;
-  inset: 0;
-  margin: auto;
-  width: 46px;
-  height: 46px;
-  border-radius: 50%;
-  background: rgb(var(--night-rgb) / 0.6);
-  border: 1px solid rgb(var(--moon-white-rgb) / 0.7);
+.concert-grid img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  object-position: 50% 40%;
 }
-.video__thumb i::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  margin: auto;
-  width: 0;
-  height: 0;
-  border-left: 12px solid var(--moon-white);
-  border-block: 8px solid transparent;
-  transform: translateX(2px);
-}
+.album-link { display: inline-block; margin-top: 1.5rem; }
 
+body:not(.album-page) #album { display: none; }
+:is(.album-page, .legal-page) :is(#stage, #scroller, .topbar .home, .static-bg:has(.static-moon)) { visibility: hidden; }
+:is(.album-page, .legal-page) #scroller { opacity: 0; }
+body:not(.legal-page) .legal-content { display: none; }
+:is(.album-page, .legal-page) { overflow: auto; }
+.album-credits { margin-block: 2rem; color: var(--muted); }
+.legal-content {
+  width: min(100%, 48rem);
+  margin: 0 auto;
+  padding: clamp(2rem, 5vw, 4rem) var(--gutter);
+  overflow-wrap: anywhere;
+}
+.legal-content h1 { font: 700 clamp(2rem, 5vw, 3.5rem)/1.1 var(--font-display); }
+.legal-content h2 { font: 600 1.4rem/1.25 var(--font-display); margin-top: 2.25rem; }
+.legal-content dt { font-weight: 650; color: var(--moon-white); }
+.legal-content dd { margin: .15rem 0 1rem; }
+.album-page .static-bg { display: block; }
+.album-sky { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.album-content {
+  position: relative;
+  max-width: 90rem;
+  margin: 0 auto;
+  padding: clamp(1.5rem, 4vw, 4rem) var(--gutter);
+}
+.album-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-block: clamp(1.5rem, 4vw, 4rem);
+}
+.album-heading h1 {
+  margin: 0;
+  color: var(--moon-white);
+  font: 700 clamp(2rem, 5vw, 5rem)/1.02 var(--font-display);
+  letter-spacing: -.035em;
+}
+.album-heading p { margin: .75rem 0 0; }
+.album-heading img {
+  width: clamp(4.5rem, 12vw, 10rem);
+  height: auto;
+  background: url('./logo/lune.webp') center / contain no-repeat;
+}
 .dates {
   list-style: none;
   margin: 0 0 1.1rem;
@@ -503,6 +575,7 @@ a:hover { text-decoration-color: var(--iri-1); }
   font: 700 clamp(0.95rem, 0.75rem + 1vw, 1.3rem) / 1.2 var(--font-display);
   overflow-wrap: anywhere;
 }
+.contact-phones,
 .socials {
   list-style: none;
   display: flex;
@@ -512,15 +585,11 @@ a:hover { text-decoration-color: var(--iri-1); }
   margin: 0;
   padding: 0;
 }
-.socials a {
-  display: block;
-  padding: 0.5rem 1.1rem;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  text-decoration: none;
-  transition: border-color 0.3s, background 0.3s;
-}
-.socials a:hover { border-color: var(--moon-white); background: rgb(var(--blue-violet-rgb) / 0.6); }
+.contact-phones { column-gap: 1.25rem; margin-bottom: 1.5rem; }
+.contact-phones a { white-space: nowrap; }
+.socials { column-gap: 1.25rem; }
+.socials li, .socials a { display: inline-flex; align-items: center; gap: .4rem; }
+.socials svg { width: 1.15em; height: 1.15em; }
 
 .footer {
   position: absolute;
@@ -550,13 +619,16 @@ a:hover { text-decoration-color: var(--iri-1); }
   aspect-ratio: 1;
   transform: translate(-50%, -50%);
   border-radius: 50%;
+  box-shadow: 0 0 120px rgb(var(--lavender-rgb) / 0.35);
+  opacity: 0.4;
+}
+.static-moon, .duo-emblem {
   background:
     radial-gradient(18% 14% at 34% 30%, rgb(var(--blue-violet-rgb) / 0.55), transparent 70%),
     radial-gradient(24% 20% at 62% 58%, rgb(var(--stage-violet-rgb) / 0.4), transparent 70%),
     radial-gradient(12% 10% at 45% 76%, rgb(var(--blue-violet-rgb) / 0.5), transparent 70%),
     radial-gradient(circle at 38% 34%, var(--moon-white), var(--lavender) 58%, var(--blue-violet));
-  box-shadow: 0 0 120px rgb(var(--lavender-rgb) / 0.35);
-  opacity: 0.4;
+  border-radius: 50%;
 }
 .static #stage { display: none; }
 .static .static-bg { display: block; }
@@ -577,17 +649,14 @@ a:hover { text-decoration-color: var(--iri-1); }
   .home { left: 10px; top: 8px; width: 164px; height: 56px; }
   #logo-small svg { width: 152px; margin: 5px 6px; }
   .sound { right: 14px; }
-  /* sur téléphone : pas de place sur les côtés, les portraits passent sous la Lune, derrière le sous-titre */
-  .portrait { top: 68%; width: 48vw; }
-  .portrait--left { left: 24%; }
-  .portrait--right { left: 76%; }
+  /* Sur téléphone, les visages encadrent le bas de la Lune. */
+  .portrait { bottom: max(4.5rem, 8svh); height: min(56vw, 36svh); }
   .tagline { top: 80%; text-shadow: 0 1px 12px rgb(var(--night-rgb) / 0.95), 0 0 4px rgb(var(--night-rgb) / 0.9); }
   .phase { min-height: 118vh; padding: 14vh var(--gutter); align-items: end; }
+  .gl .phase { padding-top: max(45vh, 12rem); }
   .phase--left .panel,
-  .phase--right .panel { justify-self: center; margin-inline: 0; }
-  .videos { grid-template-columns: 1fr; }
+  .phase--right .panel { justify-self: center; }
   .dates li { grid-template-columns: 5.6rem 1fr auto; gap: 0.7rem; }
-  .listen { font-size: 1.1rem; }
   .mail { font-size: clamp(0.78rem, 4vw, 1rem); }
 }
 

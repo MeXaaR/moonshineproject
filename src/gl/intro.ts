@@ -31,7 +31,7 @@ export function phasesIntro(s: IntroState, onDone: () => void): gsap.core.Timeli
   s.moonA = 1;
   return gsap
     .timeline({ onComplete: () => { s.done = true; onDone(); } })
-    .to(s, { light: 1, duration: 8, ease: 'none' });
+    .to(s, { light: 1, duration: 6, ease: 'none' });
 }
 
 /** Version courte (~1 s) : Lune déjà formée, seules les LED s'allument. */

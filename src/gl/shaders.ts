@@ -149,6 +149,8 @@ void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(p
 export const discFrag = /* glsl */ `
 precision highp float;
 uniform sampler2D uMap;
+uniform sampler2D uDrawing;
+uniform float uDrawingAmount;
 uniform float uMorph;   // 0 = Lune, 1 = CD
 uniform float uAlpha;
 uniform float uRot;     // rotation dans le plan
@@ -158,6 +160,7 @@ uniform float uSmoothTerminator;
 uniform float uDim;     // luminosité de la face éclairée
 uniform float uShift;   // dérive des reflets irisés
 uniform float uDark;    // CD en contre-jour (éclipse)
+uniform float uEclipseLight;
 uniform float uFace;    // 1 = face irisée, 0 = face argent
 uniform float uGlow;
 uniform float uTexel;
@@ -264,7 +267,9 @@ void main(){
   vec3 cdCol = vec3(0.0);
   float cdA = 1.0;
   if (uMorph > 0.001) {
-    cdA = smoothstep(0.115 - aa, 0.115 + aa, r);
+    const float holeRadius = 0.115;
+    float aperture = 1.0 - smoothstep(holeRadius - aa, holeRadius + aa, r);
+    cdA = 1.0 - aperture * (1.0 - uDark);
     float data = smoothstep(0.30, 0.30 + aa * 2.0, r) * (1.0 - smoothstep(0.95, 0.95 + aa * 2.0, r));
     float w1 = pow(abs(cos(ang - uShift)), 5.0);
     float w2 = pow(abs(cos(ang + uShift * 1.6 + 1.1)), 12.0) * 0.7;
@@ -280,6 +285,13 @@ void main(){
     cdCol = mix(hub, face, data);
     cdCol += cMoonWhite * smoothstep(0.03, 0.0, abs(r - 0.972)) * 0.3;
     vec3 dark = cNight + rainbow * w * 0.2 * data + cIndigo * 0.25 * (1.0 - data);
+    // La lumière de la couronne accroche aussi le bord du trou et se diffuse sur le moyeu.
+    float hubDistance = abs(r - holeRadius);
+    vec3 hubTint = iri(ang / 6.28318 * 2.0 + uShift * 0.25 + 0.25);
+    dark += uEclipseLight * (cMoonWhite * 0.34 * exp(-hubDistance * 49.0)
+      + hubTint * 0.33 * exp(-hubDistance * 14.0));
+    // En contre-jour, toute l’ouverture est blanche et opaque, jusqu’au liseré.
+    dark = mix(dark, mix(cMoonWhite, vec3(1.0), uEclipseLight), aperture);
     cdCol = mix(cdCol, dark, uDark);
   }
 
@@ -291,7 +303,15 @@ void main(){
   halo *= 1.0 - disc;
   // liseré irisé là où les effluves déposent la matière
   vec3 outCol = mix(haloCol, col, alpha) + iri(ang / 6.28318 + r * 0.6 + uTime * 0.1) * front * 0.9;
-  gl_FragColor = vec4(outCol, max(max(alpha, halo), front * 0.85) * uAlpha);
+  vec4 surface = vec4(outCol, max(max(alpha, halo), front * 0.85));
+  if (uDrawingAmount > 0.0) {
+    // Le lavis gagne la surface du centre vers le bord en suivant le défilement.
+    vec4 ink = texture2D(uDrawing, p * 0.5 + 0.5);
+    float edge = r + 0.07 * vnoise(p * 8.0);
+    float wash = 1.0 - smoothstep(uDrawingAmount * 1.95 - 0.35, uDrawingAmount * 1.95, edge);
+    surface.rgb = mix(surface.rgb, ink.rgb, wash * ink.a);
+  }
+  gl_FragColor = vec4(surface.rgb, surface.a * uAlpha);
 }
 `;
 
@@ -310,7 +330,10 @@ void main(){
   vec2 p = (vUv * 2.0 - 1.0) * ${CORONA_EXTENT.toFixed(1)};
   float r = length(p);
   float ang = atan(p.y, p.x);
-  float rays = 0.55 + 0.45 * vnoise(vec2(ang * 2.5 + 20.0, uTime * 0.15)) + 0.25 * vnoise(vec2(ang * 9.0, uTime * 0.3 + 4.0));
+  // Échantillonner le bruit sur un cercle évite le saut de π à -π à gauche du CD.
+  vec2 dir = p / max(r, 1e-4);
+  float rays = 0.55 + 0.45 * vnoise(dir * 2.5 + vec2(20.0, uTime * 0.15))
+                    + 0.25 * vnoise(dir * 9.0 + vec2(0.0, uTime * 0.3 + 4.0));
   float glow = exp(-max(r - 1.0, 0.0) * 2.4) * rays * smoothstep(0.86, 1.02, r);
   float ring = exp(-abs(r - 1.03) * 16.0);
   vec2 dp = p - 1.04 * vec2(cos(0.7), sin(0.7));

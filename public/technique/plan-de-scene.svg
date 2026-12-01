@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="540" viewBox="0 0 920 540" role="img" aria-labelledby="title description">
+  <title id="title">Moonshine Project — plan de scène</title>
+  <desc id="description">Le public est en haut. Coline et Stan se tiennent derrière leurs loopers, de gauche à droite. Sur la table se trouvent aussi le clavier MIDI, le Korg et l’ordinateur Ableton. Le didgeridoo s’avance vers son micro. Le djembé, son micro et le retour sont côté Stan. Une alimentation se trouve à chaque extrémité de la table.</desc>
+  <defs>
+    <radialGradient id="wash" cx="48%" cy="48%" r="70%">
+      <stop stop-color="#272044"/><stop offset=".68" stop-color="#141023"/><stop offset="1" stop-color="#0b0913"/>
+    </radialGradient>
+    <linearGradient id="wood" gradientTransform="rotate(90)">
+      <stop stop-color="#f8c892"/><stop offset="1" stop-color="#b66d61"/>
+    </linearGradient>
+    <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="12" cy="12" r=".75" fill="#ddd1f5" opacity=".22"/></pattern>
+    <pattern id="keys" width="9" height="24" patternUnits="userSpaceOnUse"><rect width="8" height="24" fill="#d2cadd"/><path d="M7 0v13" stroke="#282031" stroke-width="4"/></pattern>
+    <g id="looper">
+      <rect x="-32" y="-13" width="64" height="26" rx="4" fill="#21192c" stroke="#aa8db8"/>
+      <path d="M-25 -5h11" stroke="#7ee3e0" stroke-width="3"/>
+      <g fill="#c6a9c5"><circle cx="-21" cy="6" r="2"/><circle cx="-9" cy="6" r="2"/><circle cx="3" cy="6" r="2"/><circle cx="15" cy="6" r="2"/></g>
+      <path d="M2 -5h21" stroke="#9c819f" stroke-dasharray="3 3"/>
+    </g>
+    <g id="mic" fill="#30223c" stroke="#e9b9ed" stroke-width="1.8">
+      <circle r="10"/><path d="m-4 5 5-6" fill="none"/><rect x="-2.5" y="-6" width="5" height="8" rx="2.5" transform="rotate(40)"/>
+    </g>
+    <g id="power" fill="none" stroke="#99dbdb" stroke-width="1.5">
+      <rect x="-18" y="-10" width="36" height="20" rx="4"/>
+      <circle cx="-8" r="5.6"/><circle cx="8" r="5.6"/><path d="M-10 -1v2m4-2v2m12-2v2m4-2v2"/>
+    </g>
+    <style>
+      text { font-family: 'Helvetica Neue', Arial, sans-serif; fill: #f4f1f8; text-anchor: middle; }
+      .label { font-size: 15px; }
+      .mic-label { font-size: 15px; fill: #f0c7f1; }
+      .power-label { font-size: 14px; fill: #a4dedd; }
+      .artist { font: italic 31px Georgia, serif; }
+      .guide { fill: none; stroke: #ad8aad; stroke-width: 1.2; }
+    </style>
+  </defs>
+
+  <rect width="920" height="540" fill="url(#wash)"/>
+  <rect width="920" height="540" fill="url(#grid)"/>
+  <g fill="none" stroke="#9776b6" opacity=".55">
+    <path d="M42 56Q214 20 392 27M528 27Q706 20 878 56"/>
+    <path d="M42 62Q214 26 392 33M528 33Q706 26 878 62" opacity=".45"/>
+  </g>
+  <text x="460" y="35" font-size="16" letter-spacing="3">PUBLIC</text>
+
+  <!-- La table et l’ordinateur en surplomb, vus depuis le dessus. -->
+  <rect x="123" y="207" width="550" height="153" rx="9" fill="#2c2342" stroke="#b09cb9" stroke-width="1.5"/>
+  <path d="M132 354h531" stroke="#8e719b" opacity=".46"/>
+  <g transform="translate(346 166)">
+    <rect x="-33" y="-12" width="66" height="37" rx="3" fill="#171224" stroke="#c7b5d3"/>
+    <path d="M-26 13h8l4-7 5 11 5-15 5 13 5-6 4 4h16" fill="none" stroke="#81d3d5" stroke-width="1.4"/>
+    <path d="M-33 25h66l7 8h-80z" fill="#655c76" stroke="#b7aaca"/>
+  </g>
+  <text class="label" x="346" y="142">Ordinateur · Ableton</text>
+
+  <g transform="translate(146 239)">
+    <rect width="135" height="33" rx="3" fill="#191422" stroke="#baa7c3"/>
+    <rect x="7" y="7" width="121" height="19" fill="url(#keys)"/>
+    <text class="label" x="68" y="-8">Clavier MIDI</text>
+  </g>
+  <g transform="translate(311 239)">
+    <rect width="119" height="33" rx="3" fill="#191422" stroke="#baa7c3"/>
+    <circle cx="11" cy="10" r="2" fill="#83d8d6"/><circle cx="11" cy="20" r="2" fill="#b9a2c6"/>
+    <rect x="21" y="7" width="91" height="19" fill="url(#keys)"/>
+    <text class="label" x="60" y="-8">Synthé Korg</text>
+  </g>
+  <use href="#looper" x="205" y="309"/><text class="label" x="205" y="341">Looper Coline</text>
+  <use href="#looper" x="604" y="309"/><text class="label" x="604" y="341">Looper Stan</text>
+
+  <!-- Le pavillon du didgeridoo est tourné vers le public. -->
+  <path d="M490 115q10-6 23 0l-7 264q-4 3-9 0z" fill="url(#wood)" stroke="#f4cba3"/>
+  <path d="m492 132 18 7m-17-1 16 6m-13 100 11 5m-11 0 10 5" fill="none" stroke="#77495a" stroke-width="2"/>
+  <path class="guide" d="M512 175h26"/>
+  <text class="label" x="546" y="180" style="text-anchor:start">Didgeridoo</text>
+  <use href="#mic" x="501" y="93"/><text class="mic-label" x="501" y="71">Micro didgeridoo</text>
+
+  <use href="#mic" x="274" y="363"/><text class="mic-label" x="274" y="393">Micro voix</text>
+  <use href="#mic" x="568" y="363"/><text class="mic-label" x="568" y="393">Micro flûte</text>
+  <g transform="translate(791 283)">
+    <circle r="42" fill="#403048" stroke="#d1acb9" stroke-width="2"/>
+    <circle r="36" fill="#5b4359" stroke="#bda2ac"/>
+    <circle r="39" fill="none" stroke="#d9bac2" stroke-width="4" stroke-dasharray="2 12"/>
+    <text class="label" y="5">Djembé</text>
+  </g>
+  <use href="#mic" x="823" y="230"/><text class="mic-label" x="802" y="208">Micro djembé</text>
+  <use href="#power" x="67" y="358"/><text class="power-label" x="67" y="387">Élec.</text>
+  <use href="#power" x="718" y="360"/><text class="power-label" x="718" y="389">Élec.</text>
+
+  <g fill="#332443" stroke="#a886aa">
+    <ellipse cx="274" cy="449" rx="64" ry="33"/>
+    <ellipse cx="568" cy="449" rx="64" ry="33"/>
+  </g>
+  <text class="artist" x="274" y="458">Coline</text>
+  <text class="artist" x="568" y="458">Stan</text>
+  <g transform="translate(710 461) rotate(24)">
+    <path d="M-17-26h34l4 55h-42z" fill="#292335" stroke="#bca9cb"/>
+    <circle cy="-12" r="6" fill="none" stroke="#967eaa"/>
+    <circle cy="10" r="10" fill="none" stroke="#967eaa"/>
+  </g>
+  <text class="label" x="710" y="513">Retour Stan</text>
+</svg>

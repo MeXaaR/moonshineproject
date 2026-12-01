@@ -16,7 +16,7 @@ L'intro se joue à chaque chargement de la page. Quatre animations existent, à 
 
 | Adresse | Animation |
 |---|---|
-| `/` ou `/?intro=phases` | **Phases** : de la nouvelle lune à la pleine lune en huit secondes. Les LED s’allument en néon au passage de la lumière, de gauche à droite. |
+| `/` ou `/?intro=phases` | **Phases** : de la nouvelle lune à la pleine lune en six secondes. Les LED s’allument en néon au passage de la lumière, de gauche à droite. |
 | `/?intro=waves` | **Waves** : effluves irisés qui construisent la Lune du centre vers le bord, puis le nom s'allume en néon. |
 | `/?intro=rotation` | **Rotation** : Lune en volume qui montre sa face cachée, sombre, puis tourne vers sa face éclairée ; le nom arrive de biais par le bord droit et s'allume en néon. |
 | `/?intro=meteor` | **Météore** : Lune déjà éclairée mais lisse, pluie d'étoiles filantes qui creuse les cratères et allume les LED une à une. |
@@ -33,7 +33,7 @@ L'animation par défaut se change dans `chosenIntro()` de `src/main.ts`.
 | `index.html` | Tout le contenu (textes placeholders), affiché avant le chargement de la scène. |
 | `src/styles.css` | Mise en page ; n'utilise que les variables CSS issues de `theme.ts`. |
 | `src/main.ts` | Démarrage : son, choix intro complète/courte, bascule en version statique. |
-| `src/audio.ts` | Musique de fond (bouton son en haut à droite + bouton « Écouter »). |
+| `src/audio.ts` | Coordonne la musique de fond et les lecteurs des morceaux. |
 | `src/logo/font.ts` | Logo LED : police matricielle 5×7, grille, disposition sur la Lune et logo réduit. |
 | `src/logo/svg.ts` | Logo en SVG pour la version statique. |
 | `src/gl/stage.ts` | Scène WebGL unique (Three.js) : objets, boucle de rendu, redimensionnement. |
@@ -48,8 +48,7 @@ Ne pas écrire de couleur en dur ailleurs.
 
 ## Remplacer l'audio
 
-Déposer le fichier dans `public/audio/` et modifier `AUDIO_SRC` dans `src/audio.ts`.
-`fond-placeholder.mp3` est une nappe synthétique de 8 s générée avec ffmpeg, à jeter.
+Les six MP3 se trouvent dans `public/audio/`. Dans `index.html`, `#ambience` utilise « Sparks of Life » en boucle et la liste `.tracks` contient les quatre morceaux à écouter.
 
 ## Remplacer les placeholders
 

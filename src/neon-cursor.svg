@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 40 40">
+  <defs>
+    <path id="arrow" d="M35 5 10 14.5l5 4.9L4.1 30.7l3.8 3.8 11.2-11.6 5.2 5.4Z"/>
+    <linearGradient id="neon" x1="30%" y1="0%" x2="65%" y2="100%">
+      <stop stop-color="#f954ff"/><stop offset=".29" stop-color="#b465ff"/>
+      <stop offset=".55" stop-color="#787aff"/><stop offset=".76" stop-color="#d8caff"/>
+      <stop offset=".92" stop-color="#ffdc62"/><stop offset="1" stop-color="#fff3aa"/>
+    </linearGradient>
+    <filter id="halo" x="-35%" y="-35%" width="170%" height="170%">
+      <feGaussianBlur stdDeviation="1.5"/>
+    </filter>
+  </defs>
+  <g stroke-linejoin="round">
+    <use href="#arrow" fill="#100b20" fill-opacity=".92"/>
+    <use href="#arrow" fill="none" stroke="url(#neon)" stroke-width="3.6" filter="url(#halo)"/>
+    <use href="#arrow" fill="none" stroke="url(#neon)" stroke-width="1.65"/>
+    <use href="#arrow" fill="none" stroke="#fff6ff" stroke-width=".48"/>
+  </g>
+</svg>

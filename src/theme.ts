@@ -58,6 +58,7 @@ export function cssVariables(): string {
   iridescent.forEach((hex, i) => out.push(`--iri-${i + 1}:${hex}`));
   out.push(`--iridescent:linear-gradient(100deg,${iridescent.join(',')})`);
   out.push(`--iridescent-conic:conic-gradient(from 20deg,${[...iridescent, ...iridescent, iridescent[0]].join(',')})`);
+  out.push('--cursor-neon:linear-gradient(100deg,#f954ff,#b465ff 29%,#787aff 55%,#d8caff 76%,#ffdc62 92%,#fff3aa)');
   out.push(`--font-display:${fonts.display}`, `--font-body:${fonts.body}`);
   return `:root{${out.join(';')}}`;
 }

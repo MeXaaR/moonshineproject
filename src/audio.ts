@@ -1,61 +1,138 @@
 import gsap from 'gsap';
 
-/**
- * Musique de fond. Le site est muet au départ (contrainte autoplay des navigateurs) :
- * le fichier n'est même pas téléchargé avant le premier clic.
- *
- * Pour remplacer le placeholder : déposer le vrai fichier dans `public/audio/`
- * et changer AUDIO_SRC (mp3 ou m4a, boucle propre de préférence).
- */
-export const AUDIO_SRC = `${import.meta.env.BASE_URL}audio/fond-placeholder.mp3`;
-const VOLUME = 0.8;
+function setupListenHint(
+  hint: HTMLElement, soundButton: HTMLButtonElement, ambience: HTMLAudioElement,
+  tracks: NodeListOf<HTMLAudioElement>, playAmbience: () => void,
+) {
+  const controller = new AbortController();
+  const options = { signal: controller.signal };
+  const hide = () => { hint.hidden = true; };
+  const dismiss = () => {
+    window.clearTimeout(timeout);
+    hide();
+    controller.abort();
+  };
+  const timeout = window.setTimeout(dismiss, 5000);
 
-export function setupAudio(soundButton: HTMLButtonElement, listenButton: HTMLButtonElement | null) {
-  let audio: HTMLAudioElement | null = null;
-  let playing = false;
-  const label = listenButton?.querySelector<HTMLElement>('.listen__label');
+  document.addEventListener('pointermove', event => {
+    if (event.pointerType !== 'mouse') return hide();
+    hint.hidden = false;
+    const x = event.clientX + 14 + hint.offsetWidth < innerWidth
+      ? event.clientX + 14 : Math.max(4, event.clientX - hint.offsetWidth - 36);
+    const y = Math.min(event.clientY + 10, innerHeight - hint.offsetHeight - 4);
+    hint.style.transform = `translate(${x}px, ${y}px)`;
+  }, options);
+  document.addEventListener('pointerout', event => { if (!event.relatedTarget) hide(); }, options);
+  window.addEventListener('blur', hide, options);
+  document.addEventListener('click', event => {
+    if (!event.detail || !(event.target instanceof Element)) return;
+    if (soundButton.contains(event.target) || event.target.closest('.track-player, audio, [data-page-link]')) return;
+    playAmbience();
+  }, options);
+  for (const audio of [ambience, ...tracks]) audio.addEventListener('playing', dismiss, options);
+}
+
+function setupTrackPlayer(track: HTMLAudioElement) {
+  const title = document.getElementById(track.getAttribute('aria-labelledby')!)!.textContent;
+  const player = document.createElement('div');
+  player.className = 'track-player';
+  const button = document.createElement('button');
+  button.type = 'button';
+  const seek = document.createElement('input');
+  seek.type = 'range';
+  seek.min = '0';
+  seek.step = '1';
+  seek.value = '0';
+  seek.disabled = true;
+  seek.setAttribute('aria-label', `Position dans « ${title} »`);
+
+  const updateButton = () => {
+    button.toggleAttribute('data-playing', !track.paused);
+    button.setAttribute('aria-label', `${track.paused ? 'Lire' : 'Mettre en pause'} « ${title} »`);
+  };
+  const updatePosition = () => {
+    const seconds = Math.floor(track.currentTime);
+    seek.value = String(seconds);
+    seek.setAttribute('aria-valuetext', `${Math.floor(seconds / 60)} min ${seconds % 60} s`);
+  };
+  button.addEventListener('click', () => {
+    if (track.paused) void track.play().catch(updateButton);
+    else track.pause();
+  });
+  track.addEventListener('play', updateButton);
+  track.addEventListener('pause', updateButton);
+  track.addEventListener('durationchange', () => {
+    if (Number.isFinite(track.duration)) {
+      seek.max = String(Math.floor(track.duration));
+      seek.disabled = false;
+    }
+  });
+  track.addEventListener('timeupdate', updatePosition);
+  seek.addEventListener('input', () => { track.currentTime = seek.valueAsNumber; });
+  track.addEventListener('error', () => {
+    player.remove();
+    track.controls = true;
+  }, { once: true });
+
+  updateButton();
+  updatePosition();
+  player.append(button, seek);
+  track.after(player);
+  track.controls = false;
+}
+
+export function setupAudio(
+  soundButton: HTMLButtonElement,
+  ambience: HTMLAudioElement,
+  tracks: NodeListOf<HTMLAudioElement>,
+) {
+  let resumeAfterTrack = false;
+  let currentTrack: HTMLAudioElement | null = null;
 
   const render = () => {
-    soundButton.setAttribute('aria-pressed', String(playing));
-    soundButton.setAttribute('aria-label', playing ? 'Couper la musique' : 'Activer la musique');
-    listenButton?.setAttribute('aria-pressed', String(playing));
-    if (label) label.textContent = playing ? 'En écoute · couper' : 'Écouter';
+    soundButton.setAttribute('aria-pressed', String(!ambience.paused));
+    soundButton.setAttribute('aria-label', ambience.paused ? 'Activer la musique d’ambiance' : 'Couper la musique d’ambiance');
   };
 
-  async function play() {
-    if (!audio) {
-      audio = new Audio(AUDIO_SRC);
-      audio.loop = true;
-      audio.preload = 'auto';
-      audio.volume = 0;
-    }
-    try {
-      await audio.play();
-    } catch {
-      playing = false;
-      render();
-      return;
-    }
-    gsap.killTweensOf(audio);
-    gsap.to(audio, { volume: VOLUME, duration: 1.2, ease: 'power1.out' });
+  function playAmbience() {
+    gsap.killTweensOf(ambience);
+    ambience.volume = 0;
+    void ambience.play().then(() => {
+      if (!ambience.paused) gsap.to(ambience, { volume: 0.8, duration: 1.2, ease: 'power1.out' });
+    }).catch(render);
   }
 
-  function stop() {
-    if (!audio) return;
-    const a = audio;
-    gsap.killTweensOf(a);
-    gsap.to(a, { volume: 0, duration: 0.5, ease: 'power1.in', onComplete: () => a.pause() });
-  }
+  setupListenHint(document.getElementById('cursor-hint')!, soundButton, ambience, tracks, playAmbience);
+  ambience.addEventListener('play', render);
+  ambience.addEventListener('pause', render);
+  soundButton.addEventListener('click', () => {
+    resumeAfterTrack = false;
+    currentTrack = null;
+    if (ambience.paused) {
+      tracks.forEach(track => track.pause());
+      playAmbience();
+    } else {
+      ambience.pause();
+    }
+  });
 
-  const set = (on: boolean) => {
-    if (on === playing) return;
-    playing = on;
-    render();
-    if (on) void play();
-    else stop();
-  };
-
-  soundButton.addEventListener('click', () => set(!playing));
-  listenButton?.addEventListener('click', () => set(!playing));
+  tracks.forEach(track => {
+    setupTrackPlayer(track);
+    track.addEventListener('play', () => {
+      if (track.paused) return;
+      currentTrack = track;
+      resumeAfterTrack ||= !ambience.paused;
+      ambience.pause();
+      tracks.forEach(other => { if (other !== track) other.pause(); });
+    });
+    track.addEventListener('ended', () => {
+      if (currentTrack !== track) return;
+      currentTrack = null;
+      if (resumeAfterTrack) {
+        resumeAfterTrack = false;
+        playAmbience();
+      }
+    });
+  });
   render();
 }
