@@ -42,9 +42,13 @@ function webglAvailable(): boolean {
   }
 }
 
-/** Intro complète à chaque chargement de la page. `?intro=short` force la version courte (utile en développement). */
-function wantsFullIntro(): boolean {
-  return new URLSearchParams(location.search).get('intro') !== 'short';
+/**
+ * Intro jouée à chaque chargement. Deux animations au choix, plus la version courte :
+ * `?intro=meteor` (par défaut), `?intro=waves`, `?intro=short`.
+ */
+function chosenIntro(): 'meteor' | 'waves' | 'short' {
+  const v = new URLSearchParams(location.search).get('intro');
+  return v === 'waves' || v === 'short' ? v : 'meteor';
 }
 
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -53,14 +57,14 @@ if (reducedMotion || !webglAvailable()) {
   staticMode();
 } else {
   // texte et structure d'abord ; la scène WebGL est chargée ensuite, dans un fichier séparé
-  const full = wantsFullIntro();
+  const intro = chosenIntro();
   requestAnimationFrame(() => {
     import('./gl/stage')
       .then(({ startStage }) =>
         startStage({
           canvas,
           scroller,
-          full,
+          intro,
           onReady: () => root.classList.add('gl'),
           onFail: staticMode,
         }),

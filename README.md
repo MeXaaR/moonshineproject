@@ -12,7 +12,15 @@ npm run build     # vérifie les types puis construit dans dist/
 npm run preview   # sert dist/
 ```
 
-L'intro complète se joue à chaque chargement de la page. `?intro=short` force la version courte (pratique en développement).
+L'intro se joue à chaque chargement de la page. Deux animations existent, à choisir par l'adresse :
+
+| Adresse | Animation |
+|---|---|
+| `/` ou `/?intro=meteor` | **Météore** : Lune lisse et sombre, pluie d'étoiles filantes qui creuse les cratères, l'illumine et allume les LED une à une. |
+| `/?intro=waves` | **Waves** : effluves irisés qui construisent la Lune du centre vers le bord, puis le nom s'allume en néon. |
+| `/?intro=short` | Version courte (développement). |
+
+L'animation par défaut se change dans `chosenIntro()` de `src/main.ts`.
 
 ## Structure
 
