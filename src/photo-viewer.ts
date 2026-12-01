@@ -3,7 +3,6 @@ import 'photoswipe/style.css';
 
 const viewer = new PhotoSwipeLightbox({
   gallery: '.concert-grid',
-  children: 'a',
   pswpModule: () => import('photoswipe'),
   bgOpacity: .97,
   closeTitle: 'Fermer',
@@ -12,6 +11,12 @@ const viewer = new PhotoSwipeLightbox({
   arrowNextTitle: 'Photo suivante',
   errorMsg: 'Impossible de charger cette photo.',
 });
+const desktop = matchMedia('(min-width: 760px)');
+function syncPhotoSelection() {
+  viewer.options.children = desktop.matches ? 'a:not([data-mobile-photo])' : 'a';
+}
+syncPhotoSelection();
+desktop.addEventListener('change', syncPhotoSelection);
 viewer.init();
 
 export function closePhotoViewer() {

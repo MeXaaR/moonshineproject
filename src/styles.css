@@ -525,6 +525,9 @@ a:hover { text-decoration-color: var(--iri-1); }
   border-radius: .4rem;
   background: var(--night);
 }
+@media (min-width: 760px) {
+  .concert-grid [data-mobile-photo] { display: none; }
+}
 .concert-grid img {
   display: block;
   width: 100%;
@@ -705,6 +708,7 @@ body:not(.legal-page) .legal-content { display: none; }
   .gl .phase { padding-top: max(45vh, 12rem); }
   .phase--left .panel,
   .phase--right .panel { justify-self: center; }
+  #live .concert-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .gl :is(#live, #dates) .panel {
     position: relative;
     --dock-size: clamp(2.75rem, 12vw, 4rem);

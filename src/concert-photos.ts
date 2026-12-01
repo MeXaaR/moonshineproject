@@ -32,14 +32,16 @@ const photos: [number, number, string][] = [
   [2048, 1365, "Le duo à Massat dans les lumières violettes"],
 ];
 
-const selection = [1, 2, 6, 10, 13, 21, 22, 28, 30];
+const mobilePhoto = 20;
+const selection = [1, 2, 6, 10, 13, mobilePhoto, 21, 22, 28, 30];
 
 export function concertPhotos(featured: boolean) {
   const numbers = featured ? selection : photos.map((_, i) => i + 1);
   return numbers.map(n => {
     const [width, height, alt] = photos[n - 1];
     const path = `/img/massat/${String(n).padStart(2, '0')}`;
-    return `<a href="${path}.webp" data-pswp-width="${width}" data-pswp-height="${height}" data-cropped="true">
+    const mobileOnly = featured && n === mobilePhoto ? ' data-mobile-photo' : '';
+    return `<a${mobileOnly} href="${path}.webp" data-pswp-width="${width}" data-pswp-height="${height}" data-cropped="true">
       <img src="${path}-mini.webp" width="${width}" height="${height}" loading="lazy" decoding="async" alt="${alt}">
     </a>`;
   }).join('\n');
