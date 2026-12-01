@@ -4,6 +4,8 @@ import { logoSvg } from './logo/svg';
 import { TWO_LINES_BELOW } from './logo/font';
 
 const root = document.documentElement;
+// Sur les appareils Apple, respecter l’affichage de la barre choisi par le système.
+root.classList.toggle('styled-scrollbar', !/Macintosh|iPhone|iPad|iPod/.test(navigator.userAgent));
 const scroller = document.getElementById('scroller') as HTMLElement;
 const canvas = document.getElementById('stage') as HTMLCanvasElement;
 

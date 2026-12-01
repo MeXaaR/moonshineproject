@@ -69,8 +69,33 @@ body {
   -webkit-overflow-scrolling: touch;
   outline: none;
   /* le contenu s'efface en passant sous le logo réduit et le bouton son */
-  -webkit-mask-image: linear-gradient(to bottom, transparent calc(var(--bar) - 4px), #000 calc(var(--bar) + 44px));
-  mask-image: linear-gradient(to bottom, transparent calc(var(--bar) - 4px), #000 calc(var(--bar) + 44px));
+  --scroller-fade: linear-gradient(to bottom, transparent calc(var(--bar) - 4px), #000 calc(var(--bar) + 44px));
+  mask-image: var(--scroller-fade);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  /* La barre reste visible même dans la zone dégradée sous le bandeau. */
+  .styled-scrollbar #scroller {
+    mask-image: var(--scroller-fade), linear-gradient(to left, #000 20px, transparent 20px);
+  }
+}
+
+@media (hover: hover) and (pointer: fine) and (forced-colors: none) {
+  @supports selector(::-webkit-scrollbar) {
+    .styled-scrollbar #scroller::-webkit-scrollbar { width: 16px; }
+    .styled-scrollbar #scroller::-webkit-scrollbar-track { background: var(--night); }
+    .styled-scrollbar #scroller::-webkit-scrollbar-thumb {
+      min-height: 36px;
+      border: 3px solid var(--night);
+      border-radius: 999px;
+      background: var(--lavender);
+    }
+    .styled-scrollbar #scroller::-webkit-scrollbar-thumb:hover,
+    .styled-scrollbar #scroller::-webkit-scrollbar-thumb:active { background: var(--silver); }
+  }
+  @supports not selector(::-webkit-scrollbar) {
+    .styled-scrollbar #scroller { scrollbar-color: var(--lavender) var(--night); }
+  }
 }
 
 @media (any-hover: hover) and (any-pointer: fine) {
@@ -729,6 +754,7 @@ body:not(.legal-page) .legal-content { display: none; }
   .scroll-hint i { height: 24px; }
   .tagline { top: 80%; text-shadow: 0 1px 12px rgb(var(--night-rgb) / 0.95), 0 0 4px rgb(var(--night-rgb) / 0.9); }
   .phase { min-height: 118vh; padding: 14vh var(--gutter); align-items: end; }
+  .phase--last { padding-bottom: max(14vh, 6.5rem); }
   .gl .phase { padding-top: max(45vh, 12rem); }
   .phase--left .panel,
   .phase--right .panel { justify-self: center; }
