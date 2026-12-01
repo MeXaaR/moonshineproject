@@ -3,19 +3,21 @@
     <!-- Version statique : sans WebGL, sans JS ou avec « réduire les animations ». -->
     <div class="static-bg" aria-hidden="true"><div class="static-moon"></div></div>
 
-    <span id="cursor-hint" aria-hidden="true" hidden>
-      <svg viewBox="0 0 220 40" preserveAspectRatio="none" focusable="false">
-        <path d="M2 2 Q110 12 218 2 Q206 20 218 38 Q110 28 2 38 Q14 20 2 2 Z" vector-effect="non-scaling-stroke"/>
-      </svg>
-      <span>Cliquez pour écouter</span>
-    </span>
     <audio id="ambience" preload="none" loop src="/audio/sparks-of-life.mp3"></audio>
 
     <header class="topbar">
       <a class="home" href="#top" aria-label="Moonshine Project — retour en haut de page"><span id="logo-small"></span></a>
-      <button class="sound" id="sound" type="button" aria-pressed="false" aria-label="Activer la musique">
-        <span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-      </button>
+      <div class="sound-control">
+        <span id="cursor-hint" aria-hidden="true" hidden>
+          <svg viewBox="0 0 220 40" preserveAspectRatio="none" focusable="false">
+            <path d="M2 2 Q110 12 218 2 Q206 20 218 38 Q110 28 2 38 Q14 20 2 2 Z" vector-effect="non-scaling-stroke"/>
+          </svg>
+          <span>Cliquez pour écouter</span>
+        </span>
+        <button class="sound" id="sound" type="button" aria-pressed="false" aria-label="Activer la musique">
+          <span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+        </button>
+      </div>
     </header>
 
     <div id="scroller" tabindex="-1">
@@ -75,6 +77,7 @@
         <section class="phase phase--center" id="live" aria-labelledby="live-title">
           <img class="duo-emblem" src="/src/logo/moonshine.svg" alt="" width="300" height="300" />
           <div class="panel panel--wide">
+            <span class="moon-dock" aria-hidden="true"></span>
             <h2 id="live-title">En live</h2>
             <p class="lead">Massat · 14 novembre 2026</p>
             <div class="concert-grid"><!-- photos-selection --></div>
@@ -85,6 +88,7 @@
         <section class="phase phase--right" id="dates" aria-labelledby="dates-title">
           <img class="duo-emblem" src="/src/logo/moonshine.svg" alt="" width="300" height="300" />
           <div class="panel">
+            <span class="moon-dock" aria-hidden="true"></span>
             <h2 id="dates-title">Prochaines dates</h2>
             <ol class="dates" data-placeholder>
               <li>

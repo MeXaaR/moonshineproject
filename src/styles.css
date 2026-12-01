@@ -101,6 +101,40 @@ body {
   background-clip: text;
 }
 
+#cursor-hint[data-docked] {
+  position: absolute;
+  inset: 50% calc(100% + 33px) auto auto;
+  transform: translateY(-50%);
+  width: max-content;
+  padding: .7rem 1.3rem;
+  font-size: .7rem;
+  letter-spacing: .1em;
+}
+#cursor-hint[data-docked]::after {
+  content: '';
+  position: absolute;
+  left: calc(100% + 4px);
+  top: 50%;
+  width: 24px;
+  height: 24px;
+  background: url('./neon-cursor.svg') center / contain no-repeat;
+  transform: translateY(-50%) rotate(45deg);
+}
+@media (max-width: 460px) {
+  .topbar:has(#cursor-hint[data-docked]:not([hidden])) #logo-small svg {
+    max-width: calc(100vw - 315px);
+  }
+}
+@media (max-width: 375px) {
+  .static .topbar:has(#cursor-hint[data-docked]:not([hidden])) .home {
+    top: 57px;
+    height: auto;
+  }
+  .topbar:has(#cursor-hint[data-docked]:not([hidden])) #logo-small svg {
+    max-width: 6rem;
+  }
+}
+
 /* ---------- bandeau du haut ---------- */
 
 .topbar {
@@ -129,10 +163,12 @@ body {
   margin: 8px 6px;
 }
 
-.sound {
+.sound-control {
   position: absolute;
   top: 14px;
   right: max(16px, var(--gutter) - 12px);
+}
+.sound {
   width: 44px;
   height: 44px;
   display: grid;
@@ -309,7 +345,7 @@ body {
 /* ---------- sections du voyage ---------- */
 
 .duo-emblem { display: block; width: min(60vw, 18rem); height: auto; margin: 0 auto 2rem; }
-.gl .duo-emblem { display: none; }
+.gl .duo-emblem, .moon-dock { display: none; }
 @media (min-width: 760px) {
   .phase .panel { width: min(41vw, 35rem); }
   :is(.phase--left, .phase--right) .panel { width: calc(50% - 1vw); }
@@ -648,14 +684,47 @@ body:not(.legal-page) .legal-content { display: none; }
 @media (max-width: 759.98px) {
   .home { left: 10px; top: 8px; width: 164px; height: 56px; }
   #logo-small svg { width: 152px; margin: 5px 6px; }
-  .sound { right: 14px; }
-  /* Sur téléphone, les visages encadrent le bas de la Lune. */
-  .portrait { bottom: max(4.5rem, 8svh); height: min(56vw, 36svh); }
+  .sound-control { right: max(14px, env(safe-area-inset-right)); }
+  .hero {
+    --portrait-height: min(67vw, 43svh);
+    overflow-x: clip;
+  }
+  .portrait {
+    bottom: clamp(1.25rem, 3svh, 2rem);
+    height: var(--portrait-height);
+  }
+  .portrait--left { left: calc(-.20 * var(--portrait-height)); }
+  .portrait--right { right: calc(-.15 * var(--portrait-height)); }
+  .scroll-hint {
+    bottom: max(.5rem, env(safe-area-inset-bottom));
+    gap: 6px;
+  }
+  .scroll-hint i { height: 24px; }
   .tagline { top: 80%; text-shadow: 0 1px 12px rgb(var(--night-rgb) / 0.95), 0 0 4px rgb(var(--night-rgb) / 0.9); }
   .phase { min-height: 118vh; padding: 14vh var(--gutter); align-items: end; }
   .gl .phase { padding-top: max(45vh, 12rem); }
   .phase--left .panel,
   .phase--right .panel { justify-self: center; }
+  .gl :is(#live, #dates) .panel {
+    position: relative;
+    --dock-size: clamp(2.75rem, 12vw, 4rem);
+    --dock-center: calc(1px + var(--panel-padding) + var(--dock-size) / 2);
+    mask-image: radial-gradient(circle at right var(--dock-center) top var(--dock-center),
+      rgb(0 0 0 / var(--dock-cover, 1)) calc(var(--dock-size) * .49), black calc(var(--dock-size) * .64));
+  }
+  .gl .moon-dock {
+    display: block;
+    position: absolute;
+    top: var(--panel-padding);
+    right: var(--panel-padding);
+    width: var(--dock-size);
+    aspect-ratio: 1;
+    pointer-events: none;
+  }
+  .gl :is(#live-title, #dates-title) {
+    padding-right: calc(var(--dock-size) + .75rem);
+    min-height: var(--dock-size);
+  }
   .dates li { grid-template-columns: 5.6rem 1fr auto; gap: 0.7rem; }
   .mail { font-size: clamp(0.78rem, 4vw, 1rem); }
 }

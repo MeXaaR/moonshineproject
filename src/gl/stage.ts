@@ -26,7 +26,7 @@ import { buildLogo, dockedLayout, moonLayout, TWO_LINES_BELOW, type LogoGrid } f
 import * as S from './shaders';
 import drawingUrl from '../logo/moonshine.svg?url';
 import { introStart, meteorIntro, phasesIntro, rotationIntro, shortIntro, wavesIntro } from './intro';
-import { clamp01, createJourney, journeyMoon, mix, mixPose, smooth, type Pose } from './journey';
+import { clamp01, createJourney, createMobileCardJourney, journeyMoon, mix, mixPose, smooth, type Pose } from './journey';
 
 export interface StageOptions {
   canvas: HTMLCanvasElement;
@@ -364,6 +364,7 @@ export function startStage(opts: StageOptions) {
   /* --- état --- */
   const intro = introStart();
   const journey = createJourney(scroller);
+  const mobileCards = createMobileCardJourney(scroller);
   const technicalMoon = scroller.querySelector<HTMLElement>('.technical-moon')!;
   let j = 0; // position lissée dans le voyage
   let time = 0;
@@ -399,13 +400,16 @@ export function startStage(opts: StageOptions) {
     const leave = smooth((j - 0.06) / 0.8);
     moonU.uDrawingAmount.value = drawingReady ? smooth((j - 0.1) / 0.83) : 0;
     let technicalPose: Pose | undefined;
-    if (j > 3 && j < 5) {
+    if ((mobile || j > 3) && j < 5) {
       const rect = technicalMoon.getBoundingClientRect();
       const R = rect.width / 2;
       // Lorsque le titre sort de l’écran, la Lune repart de son bord pour l’éclipse.
       technicalPose = { x: rect.left + R - w / 2, y: Math.min(h / 2 + R, h / 2 - rect.top - R), R };
     }
-    const moonPose = mixPose(heroPose, journeyMoon(j, w, h, mobile, technicalPose), leave);
+    const route = mobile && j <= 4 && technicalPose
+      ? mobileCards(journeyMoon(1, w, h, true), h, technicalPose, time)
+      : journeyMoon(j, w, h, mobile, technicalPose);
+    const moonPose = mixPose(heroPose, route, leave);
     place(moon, moonPose, S.DISC_HALO);
     // Le texte se fond dans le halo en approchant du bord inférieur de la Lune.
     const moonBottom = h / 2 - moonPose.y + moonPose.R;

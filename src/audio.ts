@@ -12,9 +12,19 @@ function setupListenHint(
     hide();
     controller.abort();
   };
-  const timeout = window.setTimeout(dismiss, 5000);
+  const timeout = window.setTimeout(dismiss, 10_000);
+
+  const touchLayout = matchMedia('(hover: none), (pointer: coarse)');
+  const syncLayout = () => {
+    hint.toggleAttribute('data-docked', touchLayout.matches);
+    hint.style.removeProperty('transform');
+    hint.hidden = !touchLayout.matches;
+  };
+  syncLayout();
+  touchLayout.addEventListener('change', syncLayout, options);
 
   document.addEventListener('pointermove', event => {
+    if (touchLayout.matches) return;
     if (event.pointerType !== 'mouse') return hide();
     hint.hidden = false;
     const x = event.clientX + 14 + hint.offsetWidth < innerWidth
@@ -22,8 +32,9 @@ function setupListenHint(
     const y = Math.min(event.clientY + 10, innerHeight - hint.offsetHeight - 4);
     hint.style.transform = `translate(${x}px, ${y}px)`;
   }, options);
-  document.addEventListener('pointerout', event => { if (!event.relatedTarget) hide(); }, options);
+  document.addEventListener('pointerout', event => { if (!touchLayout.matches && !event.relatedTarget) hide(); }, options);
   window.addEventListener('blur', hide, options);
+  window.addEventListener('focus', syncLayout, options);
   document.addEventListener('click', event => {
     if (!event.detail || !(event.target instanceof Element)) return;
     if (soundButton.contains(event.target) || event.target.closest('.track-player, audio, [data-page-link]')) return;
