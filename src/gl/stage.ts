@@ -60,7 +60,8 @@ export function startStage(opts: StageOptions) {
   let h = window.innerHeight;
   const lowPower = coarse || Math.min(w, h) < TWO_LINES_BELOW;
   const maxDpr = lowPower ? 1.75 : 2;
-  const particleCount = lowPower ? 5000 : 13000;
+  const streamCount = lowPower ? 22 : 36; // effluves
+  const streamPoints = lowPower ? 110 : 170;
 
   const renderer = new WebGLRenderer({
     canvas,
@@ -158,7 +159,7 @@ export function startStage(opts: StageOptions) {
     uShift: shiftU as { value: number },
     uTime: timeU,
     uIri: { value: 0 },
-    uLump: { value: 0 },
+    uReveal: { value: 1 },
     uDark: { value: 0 },
     uFace: { value: 1 },
     uGlow: { value: 0.5 },
@@ -177,34 +178,34 @@ export function startStage(opts: StageOptions) {
   eclipseU.uGlow.value = 0;
   const eclipseCd = add(new Mesh(quad, material(S.discVert, S.discFrag, eclipseU)), 4);
 
-  const partGeo = new BufferGeometry();
+  const wispGeo = new BufferGeometry();
   {
-    const start = new Float32Array(particleCount * 2);
-    const target = new Float32Array(particleCount * 2);
-    const rnd = new Float32Array(particleCount * 4);
-    for (let i = 0; i < particleCount; i++) {
-      // départ : un point au-delà d'un des quatre bords de l'écran
-      const side = i % 4;
-      const t = Math.random() * 2 - 1;
-      const out = 1.06 + Math.random() * 0.4;
-      start[i * 2] = side === 0 ? t : side === 1 ? out : side === 2 ? t : -out;
-      start[i * 2 + 1] = side === 0 ? out : side === 1 ? t : side === 2 ? -out : t;
-      const r = Math.sqrt(Math.random());
-      const a = Math.random() * Math.PI * 2;
-      target[i * 2] = r * Math.cos(a);
-      target[i * 2 + 1] = r * Math.sin(a);
-      for (let k = 0; k < 4; k++) rnd[i * 4 + k] = Math.random();
+    const n = streamCount * streamPoints;
+    const stream = new Float32Array(n * 4);
+    const pt = new Float32Array(n * 4);
+    for (let sI = 0; sI < streamCount; sI++) {
+      // départs répartis tout autour de l'écran, tous enroulés dans le même sens
+      const st = [
+        ((sI + Math.random() * 0.8) / streamCount) * Math.PI * 2,
+        1.1 + Math.random() * 1.5,
+        Math.random(),
+        Math.random(),
+      ];
+      for (let i = 0; i < streamPoints; i++) {
+        const k = (sI * streamPoints + i) * 4;
+        stream.set(st, k);
+        pt.set([(i + Math.random() * 0.5) / streamPoints, Math.random(), Math.random(), Math.random()], k);
+      }
     }
-    partGeo.setAttribute('position', new BufferAttribute(new Float32Array(particleCount * 3), 3));
-    partGeo.setAttribute('aStart', new BufferAttribute(start, 2));
-    partGeo.setAttribute('aTarget', new BufferAttribute(target, 2));
-    partGeo.setAttribute('aRand', new BufferAttribute(rnd, 4));
+    wispGeo.setAttribute('position', new BufferAttribute(new Float32Array(n * 3), 3));
+    wispGeo.setAttribute('aStream', new BufferAttribute(stream, 4));
+    wispGeo.setAttribute('aPt', new BufferAttribute(pt, 4));
   }
-  const partU = {
-    uT: { value: 0 }, uRot: { value: 0 }, uBurst: { value: 0 }, uAlpha: { value: 1 },
-    uDpr: dprU, uRadius: { value: 100 }, uTime: timeU, uHalf: half, uCenter: { value: new Vector2() },
+  const wispU = {
+    uT: { value: 0 }, uDpr: dprU, uTime: timeU, uFront: { value: 0 }, uSize: { value: lowPower ? 0.7 : 1 },
+    uHalf: half, uCenter: { value: new Vector2() },
   };
-  const particles = add(new Points(partGeo, material(S.particlesVert, S.particlesFrag, partU, AdditiveBlending)), 5);
+  const wisps = add(new Points(wispGeo, material(S.wispsVert, S.wispsFrag, wispU, AdditiveBlending)), 5);
 
   const logoU = {
     uOriginA: { value: new Vector2() }, uPitchA: { value: 8 }, uOriginB: { value: new Vector2() }, uPitchB: { value: 4 },
@@ -285,6 +286,7 @@ export function startStage(opts: StageOptions) {
   const journey = createJourney(scroller);
   let j = 0; // position lissée dans le voyage
   let time = 0;
+  const RINGS = 5; // nombre de cercles de construction de la Lune
   let lag = 0; // progression du logo, en retard : sert à dessiner les traînées
 
   const place = (mesh: Mesh, p: Pose, extent: number, squash = 1) => {
@@ -312,11 +314,12 @@ export function startStage(opts: StageOptions) {
       // sur mobile, la Lune est bornée par la largeur de l'écran
       R: mobile ? Math.min(w * 0.47, h * 0.3) : Math.min(w * 0.4, h * 0.35),
     };
-    // la masse naît au centre et grossit au rythme où les particules s'y agglomèrent
-    const grow = Math.pow(clamp01((intro.gather - S.GROW_T0) / (1 - S.GROW_T0)), S.GROW_EXP);
+    // la Lune se fabrique sur place, par cercles successifs : chaque cercle marque un léger temps d'arrêt
+    const build = clamp01((intro.gather - S.FLOW_IN) / (S.BUILD_END - S.FLOW_IN)) * RINGS;
+    const reveal = Math.min(1, (Math.floor(build) + smooth((build % 1) * 1.5)) / RINGS);
     const leave = smooth((j - 0.06) / 0.8);
     const eclipse = clamp01(j - 3);
-    const moonPose = mixPose({ ...heroPose, R: heroPose.R * grow }, giantMoon(j, w, h, mobile), leave);
+    const moonPose = mixPose(heroPose, giantMoon(j, w, h, mobile), leave);
     place(moon, moonPose, S.DISC_HALO);
     moonU.uAlpha.value = intro.moonA;
     moonU.uPhase.value = moonPhase(j);
@@ -324,8 +327,8 @@ export function startStage(opts: StageOptions) {
     moonU.uDim.value = mix(mix(1, 0.6, intro.light), 0.82, leave) + 0.25 * eclipse;
     moonU.uIri.value = mix(mix(0.75, 0.5, intro.light), 0.75, leave);
     moonU.uGlow.value = mix(0.55, 0.3, leave);
-    moonU.uLump.value = 1 - smooth(grow * 1.15);
-    moon.visible = intro.moonA > 0.001 && grow > 0.001;
+    moonU.uReveal.value = reveal;
+    moon.visible = intro.moonA > 0.001 && reveal > 0.001;
 
     /* logo : écrit sur la Lune → chaque lettre file à sa façon vers le coin haut gauche, en laissant une traînée */
     const fly = clamp01(j / 0.55);
@@ -360,15 +363,12 @@ export function startStage(opts: StageOptions) {
       coronaU.uAmount.value = smooth((eclipse - 0.7) / 0.3);
     }
 
-    /* particules de l'intro */
-    particles.visible = intro.pAlpha > 0.001 && intro.burst < 0.999;
-    if (particles.visible) {
-      partU.uT.value = intro.gather;
-      partU.uRot.value = 0;
-      partU.uBurst.value = intro.burst;
-      partU.uAlpha.value = intro.pAlpha;
-      partU.uRadius.value = heroPose.R;
-      partU.uCenter.value.set(heroPose.x, heroPose.y);
+    /* effluves de l'intro : ils se posent sur le bord de la Lune en construction */
+    wisps.visible = intro.gather < 0.999;
+    if (wisps.visible) {
+      wispU.uT.value = intro.gather;
+      wispU.uFront.value = Math.min(reveal * 1.3, 1) * heroPose.R;
+      wispU.uCenter.value.set(heroPose.x, heroPose.y);
     }
 
     smokeU.uAurora.value = mix(0.4, 0.75, intro.light);

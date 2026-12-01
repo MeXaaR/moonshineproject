@@ -135,7 +135,7 @@ uniform float uGlow;
 uniform float uTexel;
 uniform float uTime;
 uniform float uIri;     // reflets irisés mouvants sur la Lune
-uniform float uLump;    // contour irrégulier pendant l'agglomération (1 → 0)
+uniform float uReveal;  // construction de la Lune : 0 = rien, 1 = entière (du centre vers le bord)
 uniform vec3 cNight, cIndigo, cLavender, cSilver, cMoonWhite;
 varying vec2 vUv;
 ${NOISE}
@@ -147,8 +147,16 @@ void main(){
   float r = length(p);
   float aa = fwidth(r) * 1.1 + 1e-4;
   float rE = r;
-  if (uLump > 0.001) rE = r / (1.0 + uLump * (vnoise(p / max(r, 1e-3) * 2.4 + 3.0 + uTime * 0.4) - 0.5) * 0.6);
-  float disc = 1.0 - smoothstep(1.0 - aa, 1.0 + aa, rE);
+  float disc = 1.0 - smoothstep(1.0 - aa, 1.0 + aa, r);
+  // la Lune se fabrique sur place : son centre d'abord, puis des cercles irréguliers jusqu'au bord
+  float front = 0.0;
+  if (uReveal < 0.999) {
+    vec2 dir = p / max(r, 1e-3);
+    float n = vnoise(dir * 2.6 + uTime * 0.35 + 3.0) * 0.65 + vnoise(dir * 6.5 - uTime * 0.5) * 0.35;
+    float edge = uReveal * 1.45 * (0.7 + 0.42 * n);
+    front = exp(-pow((r - edge) / 0.07, 2.0)) * smoothstep(0.0, 0.04, uReveal) * (1.0 - smoothstep(0.85, 1.0, uReveal)) * disc;
+    disc *= 1.0 - smoothstep(edge - 0.05, edge, r);
+  }
   float ang = atan(p.y, p.x);
 
   vec3 moonCol = vec3(0.0);
@@ -210,10 +218,12 @@ void main(){
   vec3 col = mix(moonCol, cdCol, uMorph);
   float alpha = disc * mix(1.0, cdA, uMorph);
 
-  float halo = exp(-max(r - 1.0, 0.0) * 7.0) * uGlow * smoothstep(${DISC_HALO.toFixed(1)}, 1.15, r);
+  float halo = exp(-max(r - 1.0, 0.0) * 7.0) * uGlow * smoothstep(${DISC_HALO.toFixed(1)}, 1.15, r) * smoothstep(0.8, 1.0, uReveal);
   vec3 haloCol = mix(cLavender, iri(ang / 6.28318 + uShift * 0.2), uMorph * 0.7);
   halo *= 1.0 - disc;
-  gl_FragColor = vec4(mix(haloCol, col, alpha), max(alpha, halo) * uAlpha);
+  // liseré irisé là où les effluves déposent la matière
+  vec3 outCol = mix(haloCol, col, alpha) + iri(ang / 6.28318 + r * 0.6 + uTime * 0.1) * front * 0.9;
+  gl_FragColor = vec4(outCol, max(max(alpha, halo), front * 0.85) * uAlpha);
 }
 `;
 
@@ -245,53 +255,47 @@ void main(){
 
 /* ---------- particules de l'intro ---------- */
 
-export const GROW_T0 = 0.3;   // part de l'intro où les particules volent avant que la masse naisse
-export const GROW_EXP = 0.6;  // rayon de la masse = progression ^ GROW_EXP
+/** Repères de l'intro (en part de `gather`) : les effluves arrivent, la Lune se construit, les effluves se tarissent. */
+export const FLOW_IN = 0.25;
+export const BUILD_END = 0.9;
+export const FLOW_OUT = 0.8;
 
-export const particlesVert = /* glsl */ `
-attribute vec2 aStart;   // point de départ sur les bords (-1..1, un peu au-delà)
-attribute vec2 aTarget;  // point d'arrivée dans le disque unité
-attribute vec4 aRand;
-uniform float uT, uRot, uBurst, uAlpha, uDpr, uRadius, uTime;
+/**
+ * Effluves : des rubans de lumière irisée qui coulent des bords de l'écran vers la Lune en construction.
+ * Chaque ruban est une file de points flous qui avancent le long d'une courbe en spirale.
+ */
+export const wispsVert = /* glsl */ `
+attribute vec4 aStream;  // x : angle de départ, y : enroulement, z w : hasards du ruban
+attribute vec4 aPt;      // x : place dans la file, y z : écarts latéraux, w : taille
+uniform float uT, uDpr, uTime, uFront, uSize;
 uniform vec2 uHalf, uCenter;
-uniform vec3 cLavender, cMoonWhite;
-varying float vA;
-varying vec3 vCol;
+varying vec4 vCol;
 ${IRI}
 void main(){
-  float dust = step(0.88, aRand.y);                 // poussière qui reste en orbite, éjectée par la rotation
-  float rho = length(aTarget);
-  // la particule se pose pile quand le bord de la masse qui grossit atteint son rayon
-  float arrive = ${GROW_T0.toFixed(2)} + ${(1 - GROW_T0).toFixed(2)} * mix(pow(rho, ${(1 / GROW_EXP).toFixed(4)}), aRand.x, dust);
-  float D = min(arrive, 0.24 + 0.12 * aRand.x);
-  float pr = clamp((uT - (arrive - D)) / D, 0.0, 1.0);
-  float e = pow(pr, 1.6);                           // chute qui accélère vers la masse
-  vec2 s = aStart * uHalf - uCenter;
-  float r0 = length(s), a0 = atan(s.y, s.x);
-  vec2 tg = aTarget * uRadius;
-  float r1 = mix(length(tg), (1.1 + 0.35 * aRand.z) * uRadius, dust);
-  float a1 = atan(tg.y, tg.x);
-  float travel = (a0 - a1) + 6.28318;               // toujours dans le même sens
-  float ang = a1 + pow(1.0 - pr, 1.25) * travel + dust * (uRot + uTime * 0.5);
-  float rr = mix(r0, r1, e);
-  rr *= 1.0 + uBurst * (0.5 + aRand.z * 4.0);
+  float head = clamp(uT / ${FLOW_IN.toFixed(2)}, 0.0, 1.0);                                   // le ruban avance depuis le bord
+  float tail = clamp((uT - ${FLOW_OUT.toFixed(2)}) / ${(1 - FLOW_OUT).toFixed(2)}, 0.0, 1.0);  // puis se tarit
+  float u = fract(aPt.x + uTime * (0.2 + 0.12 * aStream.z));
+  float vis = smoothstep(head, head - 0.1, u) * smoothstep(tail - 0.001, tail + 0.1, u) * step(0.001, 1.0 - tail);
+  float r0 = length(uHalf) * 1.08;
+  float r1 = uFront * (0.8 + 0.3 * aStream.w);
+  float rr = mix(r0, r1, pow(u, 0.8)) + (aPt.z - 0.5) * 14.0 * uSize * (1.0 - u * 0.6);
+  float ang = aStream.x + aStream.y * pow(u, 1.5)
+    + sin(u * 9.0 + uTime * 1.3 + aStream.z * 40.0) * 0.13 * (1.0 - u)
+    + (aPt.y - 0.5) * 0.03 * (1.0 - u * 0.7);
   vec2 pos = uCenter + rr * vec2(cos(ang), sin(ang));
   gl_Position = projectionMatrix * modelViewMatrix * vec4(pos, 0.0, 1.0);
-  gl_PointSize = (2.4 + aRand.w * 4.2) * uDpr * (1.0 + (1.0 - e) * 0.5);
-  float absorbed = mix(1.0 - smoothstep(0.9, 1.0, pr), 1.0, dust);
-  vA = uAlpha * smoothstep(0.0, 0.1, pr) * absorbed * (0.65 + 0.35 * aRand.z) * pow(1.0 - uBurst, 1.5);
-  vCol = fract(aRand.x * 7.0) > 0.8 ? iri(aRand.x * 3.0) : mix(cLavender, cMoonWhite, aRand.w);
+  gl_PointSize = (26.0 + 30.0 * aPt.w) * (0.6 + 0.8 * aStream.w) * uSize * uDpr * (1.0 - 0.5 * u);
+  vCol = vec4(iri(aStream.z * 3.0 + u * 0.6 + uTime * 0.05), vis * smoothstep(0.0, 0.08, u) * (0.55 + 0.45 * aStream.w));
 }
 `;
 
-export const particlesFrag = /* glsl */ `
+export const wispsFrag = /* glsl */ `
 precision mediump float;
-varying float vA;
-varying vec3 vCol;
+varying vec4 vCol;
 void main(){
-  float d = length(gl_PointCoord - 0.5);
-  float a = smoothstep(0.5, 0.0, d);
-  gl_FragColor = vec4(vCol, a * a * vA);
+  if (vCol.a < 0.004) discard;
+  float d = length(gl_PointCoord - 0.5) * 2.0;
+  gl_FragColor = vec4(vCol.rgb * exp(-d * d * 3.2) * (1.0 - smoothstep(0.75, 1.0, d)) * vCol.a * 0.16, 1.0);
 }
 `;
 
