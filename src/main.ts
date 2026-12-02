@@ -42,12 +42,6 @@ function webglAvailable(): boolean {
   }
 }
 
-/** Les phases se jouent à chaque arrivée. Les autres intros restent accessibles par leur URL. */
-function chosenIntro() {
-  const v = new URLSearchParams(location.search).get('intro');
-  return v === 'waves' || v === 'rotation' || v === 'meteor' || v === 'short' ? v : 'phases';
-}
-
 /**
  * Découpe le sous-titre en lettres pour l'effet de vapeur (voir `.tagline .v` dans styles.css).
  * Chaque lettre reçoit son retard et le point d'où sa vapeur arrive. Le texte complet reste lisible
@@ -98,7 +92,6 @@ function startHome() {
     staticMode();
   } else {
     // texte et structure d'abord ; la scène WebGL est chargée ensuite, dans un fichier séparé
-    const intro = chosenIntro();
     splitTagline();
     requestAnimationFrame(() => {
       import('./gl/stage')
@@ -106,7 +99,6 @@ function startHome() {
           startStage({
             canvas,
             scroller,
-            intro,
             onReady: () => root.classList.add('gl'),
             onIntroDone: () => root.classList.add('intro-done'),
             onFail: staticMode,

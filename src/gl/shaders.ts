@@ -75,7 +75,7 @@ export const CRATERS = 96;
 export const moonBakeFrag = /* glsl */ `
 precision highp float;
 uniform vec3 cBlueViolet, cStageViolet, cLavender, cMoonWhite, cSilver;
-uniform vec4 uCr[${CRATERS}];   // xy : centre, z : rayon, w : instant d'impact (intro Météore)
+uniform vec4 uCr[${CRATERS}];   // xy : centre, z : rayon
 varying vec2 vUv;
 ${NOISE}
 void main(){
@@ -112,31 +112,6 @@ void main(){
 }
 `;
 
-/**
- * Carte des impacts (intro Météore) : pour chaque point de la Lune, l'instant où son relief apparaît.
- * Un cratère naît à l'impact de son météore ; le reste du relief suit, en onde qui s'éloigne de chaque impact.
- */
-export const moonTimeFrag = /* glsl */ `
-precision highp float;
-uniform vec4 uCr[${CRATERS}];
-varying vec2 vUv;
-void main(){
-  vec2 p = vUv * 2.0 - 1.0;
-  vec2 sp = p * (1.0 + 0.3 * dot(p, p));
-  // champ continu : chaque point prend l'instant d'impact des cratères voisins, pondéré par leur proximité.
-  // Dans un cratère, c'est exactement son impact ; entre deux, le relief naît en fondu, sans frontière visible.
-  float sum = 0.0, wsum = 0.0;
-  for (int i = 0; i < ${CRATERS}; i++) {
-    float d = max(length(sp - uCr[i].xy) - uCr[i].z * 1.3, 0.0);
-    float w = 1.0 / (d * d * d * d + 1e-7);
-    sum += w * uCr[i].w;
-    wsum += w;
-  }
-  float tm = sum / wsum;
-  gl_FragColor = vec4(vec3(clamp(tm, 0.0, 0.93)), 1.0);
-}
-`;
-
 /* ---------- disque : Lune ⇄ CD (un seul shader pour les deux ronds) ---------- */
 
 export const DISC_HALO = 1.6;
@@ -167,9 +142,6 @@ uniform float uTexel;
 uniform float uTime;
 uniform float uIri;     // reflets irisés mouvants sur la Lune
 uniform float uSpin;    // intro Rotation : angle de la Lune autour de son axe vertical (0 = face au spectateur)
-uniform sampler2D uTMap; // carte des impacts
-uniform float uHit;     // intro Météore : avancement (>= 1.5 : inactif)
-uniform float uAwake;   // intro Météore : 0 = Lune très sombre, 1 = pleinement éclairée
 uniform float uReveal;  // construction de la Lune : 0 = rien, 1 = entière (du centre vers le bord)
 uniform vec3 cNight, cIndigo, cLavender, cSilver, cMoonWhite;
 varying vec2 vUv;
@@ -219,15 +191,6 @@ void main(){
     float h0 = t.a;
     // la face cachée a son propre paysage (même texture, tournée d'un quart), raccordé sans couture au bord
     if (back > 0.0) t = mix(t, texture2D(uMap, vec2(-q.y, q.x) * 0.5 + 0.5), back);
-    float born = 1.0, ripple = 0.0;
-    if (uHit < 1.5) {
-      // avant l'impact : surface lisse ; l'impact fait naître le relief, suivi d'une onde lumineuse
-      float tm = texture2D(uTMap, q * 0.5 + 0.5).r;
-      born = smoothstep(tm - 0.02, tm + 0.1, uHit);
-      ripple = smoothstep(tm - 0.01, tm + 0.04, uHit) * (1.0 - smoothstep(tm + 0.03, tm + 0.18, uHit));
-      // même teinte moyenne que la Lune finie, pour que les zones encore lisses ne fassent pas des trous sombres
-      t = mix(vec4(mix(mix(cLavender, cMoonWhite, 0.62), cSilver * 0.87, 0.4), 0.5), t, born);
-    }
     vec2 pn = p * (rE / max(r, 1e-4));
     float z = sqrt(max(0.0, 1.0 - rE * rE));
     vec3 n = vec3(pn, z);
@@ -239,7 +202,7 @@ void main(){
       float hx = texture2D(uMap, (q + vec2(uTexel, 0.0)) * 0.5 + 0.5).a - h0;
       float hy = texture2D(uMap, (q + vec2(0.0, uTexel)) * 0.5 + 0.5).a - h0;
       vec2 g = rot(vec2(hx, hy), uRot);
-      n = normalize(n - vec3(g.x * cs, g.y, -g.x * sn) * 7.0 * born);
+      n = normalize(n - vec3(g.x * cs, g.y, -g.x * sn) * 7.0);
     }
     float nl = dot(n, uSun);
     // Garder les cratères en relief dans la lumière et une ombre continue sur la nouvelle lune.
@@ -257,10 +220,7 @@ void main(){
       sun = mix(sun, sun * ic * 1.6, k) + ic * streak * streak * 0.24 * uIri * limb;
     }
     sun *= faceLight;
-    if (uHit < 1.5) {
-      sun *= mix(0.1, 1.0, uAwake);
-      sun += (iri(p.x * 0.4 + p.y * 0.3 + uTime * 0.1) * 0.24 + cMoonWhite * 0.06) * ripple;
-    }
+
     moonCol = mix(shade, sun, lit);
   }
 
@@ -344,118 +304,9 @@ void main(){
 }
 `;
 
-/* ---------- particules de l'intro ---------- */
-
-/** Repères de l'intro (en part de `gather`) : les effluves arrivent, la Lune se construit, les effluves se tarissent. */
+// Repères conservés pour la visibilité de la Lune et des étoiles.
 export const FLOW_IN = 0.25;
 export const BUILD_END = 0.9;
-export const FLOW_OUT = 0.8;
-
-/**
- * Effluves : des rubans de lumière irisée qui coulent des bords de l'écran vers la Lune en construction.
- * Chaque ruban est une file de points flous qui avancent le long d'une courbe en spirale.
- */
-export const wispsVert = /* glsl */ `
-attribute vec4 aStream;  // x : angle de départ, y : enroulement, z w : hasards du ruban
-attribute vec4 aPt;      // x : place dans la file, y z : écarts latéraux, w : taille
-uniform float uT, uDpr, uTime, uFront, uSize;
-uniform vec2 uHalf, uCenter;
-varying vec4 vCol;
-${IRI}
-void main(){
-  float head = clamp(uT / ${FLOW_IN.toFixed(2)}, 0.0, 1.0);                                   // le ruban avance depuis le bord
-  float tail = clamp((uT - ${FLOW_OUT.toFixed(2)}) / ${(1 - FLOW_OUT).toFixed(2)}, 0.0, 1.0);  // puis se tarit
-  float u = fract(aPt.x + uTime * (0.2 + 0.12 * aStream.z));
-  float vis = smoothstep(head, head - 0.1, u) * smoothstep(tail - 0.001, tail + 0.1, u) * step(0.001, 1.0 - tail);
-  float r0 = length(uHalf) * 1.08;
-  float r1 = uFront * (0.8 + 0.3 * aStream.w);
-  float rr = mix(r0, r1, pow(u, 0.8)) + (aPt.z - 0.5) * 14.0 * uSize * (1.0 - u * 0.6);
-  float ang = aStream.x + aStream.y * pow(u, 1.5)
-    + sin(u * 9.0 + uTime * 1.3 + aStream.z * 40.0) * 0.13 * (1.0 - u)
-    + (aPt.y - 0.5) * 0.03 * (1.0 - u * 0.7);
-  vec2 pos = uCenter + rr * vec2(cos(ang), sin(ang));
-  gl_Position = projectionMatrix * modelViewMatrix * vec4(pos, 0.0, 1.0);
-  gl_PointSize = (26.0 + 30.0 * aPt.w) * (0.6 + 0.8 * aStream.w) * uSize * uDpr * (1.0 - 0.5 * u);
-  vCol = vec4(iri(aStream.z * 3.0 + u * 0.6 + uTime * 0.05), vis * smoothstep(0.0, 0.08, u) * (0.55 + 0.45 * aStream.w));
-}
-`;
-
-export const wispsFrag = /* glsl */ `
-precision mediump float;
-varying vec4 vCol;
-void main(){
-  if (vCol.a < 0.004) discard;
-  float d = length(gl_PointCoord - 0.5) * 2.0;
-  gl_FragColor = vec4(vCol.rgb * exp(-d * d * 3.2) * (1.0 - smoothstep(0.75, 1.0, d)) * vCol.a * 0.16, 1.0);
-}
-`;
-
-/* ---------- intro Météore : étoiles filantes ---------- */
-
-/**
- * Chaque étoile filante est un ruban étiré. Elle part de derrière la caméra (grosse et rapide, hors de l'écran)
- * et file vers son point d'impact sur la Lune en rapetissant : la perspective fait le travail.
- * À l'impact, le ruban devient un petit éclat rond.
- */
-export const meteorVert = /* glsl */ `
-attribute vec2 aCorner;   // x : 0 queue → 1 tête ; y : -1..1 en travers
-attribute vec2 aStart;    // départ, en demi-diagonales d'écran
-attribute vec2 aEnd;      // point d'impact, en rayons de Lune
-attribute vec4 aM;        // x : instant d'impact, y : durée du vol, z : taille (px), w : hasard
-uniform float uHit, uR;
-uniform vec2 uHalf, uCenter;
-varying vec2 vUv;
-varying vec3 vCol;
-varying float vA, vFlash;
-${IRI}
-const float Z0 = 0.13;    // profondeur de départ (1 = distance de la Lune)
-vec3 path(float t, vec2 s0, vec2 s1){ float z = mix(Z0, 1.0, t); return vec3(mix(s0 * Z0, s1, t) / z, z); }
-void main(){
-  float t = (uHit - (aM.x - aM.y)) / aM.y;
-  vec2 s1 = aEnd * uR;
-  vec2 s0 = aStart * length(uHalf);
-  vec2 pos = vec2(0.0);
-  vA = 0.0;
-  vFlash = 0.0;
-  if (t > 0.0 && t <= 1.0) {
-    vec3 hd = path(t, s0, s1);
-    vec3 tl = path(max(t - 0.17, 0.0), s0, s1);
-    vec2 dir = hd.xy - tl.xy;
-    float len = max(length(dir), 1e-3);
-    float wd = aM.z * pow(1.0 / hd.z, 0.6);
-    pos = mix(tl.xy, hd.xy + dir / len * wd, aCorner.x) + vec2(-dir.y, dir.x) / len * aCorner.y * wd;
-    vA = smoothstep(0.0, 0.08, t);
-  } else if (t > 1.0) {
-    float f = (t - 1.0) * aM.y / 0.035;
-    pos = s1 + vec2(aCorner.x * 2.0 - 1.0, aCorner.y) * (3.0 + aM.z * (1.2 + 2.2 * f));
-    vA = max(1.0 - f, 0.0);
-    vFlash = 1.0;
-  }
-  vUv = aCorner;
-  vCol = iri(aM.w * 3.0);
-  gl_Position = vA > 0.0 ? projectionMatrix * modelViewMatrix * vec4(uCenter + pos, 0.0, 1.0) : vec4(2.0, 2.0, 2.0, 1.0);
-}
-`;
-
-export const meteorFrag = /* glsl */ `
-precision mediump float;
-uniform vec3 cMoonWhite;
-varying vec2 vUv;
-varying vec3 vCol;
-varying float vA, vFlash;
-void main(){
-  vec3 col;
-  if (vFlash > 0.5) {
-    float d = length(vec2(vUv.x * 2.0 - 1.0, vUv.y));
-    col = mix(vCol, cMoonWhite, 0.6) * exp(-d * d * 6.0) * (1.0 - smoothstep(0.8, 1.0, d)) * 0.8;
-  } else {
-    float across = exp(-vUv.y * vUv.y * 5.0) * (1.0 - smoothstep(0.8, 1.0, abs(vUv.y)));
-    float head = exp(-pow((1.0 - vUv.x) * 6.0, 2.0));
-    col = vCol * pow(vUv.x, 2.2) * across * 0.75 + cMoonWhite * head * exp(-vUv.y * vUv.y * 9.0) * 1.3;
-  }
-  gl_FragColor = vec4(col * vA, 1.0);
-}
-`;
 
 /* ---------- étoiles d'ambiance ---------- */
 
@@ -527,8 +378,8 @@ vec3 logoPos(float p){
 `;
 
 export const ledVert = /* glsl */ `
-attribute float aRand, aOn;
-uniform float uMix, uDpr, uLight, uTime, uHit, uSpin, uMoonR;
+attribute float aRand;
+uniform float uMix, uDpr, uLight, uTime, uMoonR;
 uniform vec2 uMoonC;
 uniform vec3 uSun;
 uniform float uPhaseIgnition;
@@ -546,23 +397,6 @@ void main(){
     // Une courte amorce par diode, juste derrière la frontière entre lumière et ombre.
     p = mix(1.0, smoothstep(0.025, 0.18, sunlight), uPhaseIgnition);
   }
-  float facing = 1.0, shown = 1.0;
-  if (uSpin != 0.0) {
-    // intro Rotation : la LED est collée à la sphère et tourne avec elle ; vue de biais près du bord, elle s'y tasse.
-    // Elle s'allume en néon à mesure qu'elle passe du côté visible.
-    vec2 u = (lp.xy - uMoonC) / uMoonR;
-    float z = sqrt(max(0.0, 1.0 - dot(u, u)));
-    float cs = cos(uSpin), sn = sin(uSpin);
-    facing = z * cs - u.x * sn;
-    lp.xy = uMoonC + vec2(u.x * cs + z * sn, u.y) * uMoonR;
-    // la LED apparaît d'abord éteinte en passant le bord droit, et ne s'allume qu'une fois arrivée
-    // au tiers de la Lune (angle parcouru depuis le bord ≈ 70°, soit x ≈ R/3).
-    // Les dernières lettres n'iront jamais aussi loin : elles s'allument quand la Lune finit de tourner.
-    shown = smoothstep(0.02, 0.1, facing);
-    float travelled = 1.5708 - atan(u.x * cs + z * sn, facing);
-    p = max(smoothstep(1.1, 1.42, travelled), 1.0 - smoothstep(0.08, 0.5, uSpin));
-    lp.z *= mix(0.5, 1.0, clamp(facing, 0.0, 1.0));
-  }
   float steadyAt = 0.3 + 0.65 * aRand;
   float tick = floor(uTime * (9.0 + 22.0 * h1(aRand * 7.3)));
   float chance = 0.2 + 0.65 * p / steadyAt;
@@ -570,11 +404,8 @@ void main(){
   float on = p <= 0.0 ? 0.0 : (p >= steadyAt ? 1.0 : fl);
   float pop = step(steadyAt, p) * exp(-(p - steadyAt) * 14.0);
   float twinkle = 0.93 + 0.07 * sin(uTime * 2.6 + aRand * 50.0);
-  // intro Météore : chaque LED attend son étoile filante (uHit >= 1.5 : sans effet)
-  float gate = step(aOn, uHit);
-  float spark = gate * exp(-(uHit - aOn) * 45.0);
-  vI = on * (1.0 + pop * 0.9) * twinkle * gate * (1.0 + spark * 1.8);
-  vBody = (uSpin != 0.0 ? shown : smoothstep(0.0, 0.06, p)) * gate;
+  vI = on * (1.0 + pop * 0.9) * twinkle;
+  vBody = smoothstep(0.0, 0.06, p);
   gl_Position = projectionMatrix * modelViewMatrix * vec4(lp.xy, 0.0, 1.0);
   gl_PointSize = max(lp.z * 2.4, 2.6) * uDpr;
 }

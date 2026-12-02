@@ -90,6 +90,7 @@ export function setupAudio(
 ) {
   let resumeAfterTrack = false;
   let currentTrack: HTMLAudioElement | null = null;
+  const videos = document.querySelectorAll<HTMLVideoElement>('.live-videos video');
 
   const render = () => {
     soundButton.setAttribute('aria-pressed', String(!ambience.paused));
@@ -112,6 +113,7 @@ export function setupAudio(
     currentTrack = null;
     if (ambience.paused) {
       tracks.forEach(track => track.pause());
+      videos.forEach(video => video.pause());
       playAmbience();
     } else {
       ambience.pause();
@@ -125,6 +127,7 @@ export function setupAudio(
       currentTrack = track;
       resumeAfterTrack ||= !ambience.paused;
       ambience.pause();
+      videos.forEach(video => video.pause());
       tracks.forEach(other => { if (other !== track) other.pause(); });
     });
     track.addEventListener('ended', () => {
@@ -136,5 +139,16 @@ export function setupAudio(
       }
     });
   });
+  videos.forEach(video => {
+    video.addEventListener('play', () => {
+      if (video.paused) return;
+      resumeAfterTrack = false;
+      currentTrack = null;
+      ambience.pause();
+      tracks.forEach(track => track.pause());
+      videos.forEach(other => { if (other !== video) other.pause(); });
+    });
+  });
+  document.addEventListener('sitepagechange', () => videos.forEach(video => video.pause()));
   render();
 }

@@ -25,13 +25,12 @@ import { themeUniforms } from './theme-uniforms';
 import { buildLogo, dockedLayout, moonLayout, TWO_LINES_BELOW, type LogoGrid } from '../logo/font';
 import * as S from './shaders';
 import drawingUrl from '../logo/moonshine.svg?url';
-import { introStart, meteorIntro, phasesIntro, rotationIntro, shortIntro, wavesIntro } from './intro';
+import { introStart, phasesIntro } from './intro';
 import { clamp01, createJourney, createMobileCardJourney, journeyMoon, mix, mixPose, smooth, type Pose } from './journey';
 
 export interface StageOptions {
   canvas: HTMLCanvasElement;
   scroller: HTMLElement;
-  intro: 'phases' | 'meteor' | 'waves' | 'rotation' | 'short';
   onReady: () => void;
   /** l'intro est terminée : le nom est allumé sur la Lune */
   onIntroDone?: () => void;
@@ -47,8 +46,6 @@ export function startStage(opts: StageOptions) {
   let h = window.innerHeight;
   const lowPower = coarse || Math.min(w, h) < TWO_LINES_BELOW;
   const maxDpr = lowPower ? 1.75 : 2;
-  const streamCount = lowPower ? 22 : 36; // effluves
-  const streamPoints = lowPower ? 110 : 170;
 
   const renderer = new WebGLRenderer({
     canvas,
@@ -93,8 +90,7 @@ export function startStage(opts: StageOptions) {
     minFilter: LinearMipmapLinearFilter,
     magFilter: LinearFilter,
   });
-  // cratères : tirés une fois, toujours les mêmes (graine fixe). Ils servent à la texture,
-  // à la carte des impacts et aux cibles des étoiles filantes de l'intro Météore.
+  // Cratères tirés une fois avec une graine fixe pour la texture.
   let seed = 20261114;
   const rnd = () => {
     seed = (seed + 0x6d2b79f5) | 0;
@@ -109,27 +105,22 @@ export function startStage(opts: StageOptions) {
     return { x: d * Math.cos(a), y: d * Math.sin(a), rad: 0.011 + 0.135 * k ** 4, time: 0.16 + 0.64 * rnd() ** 0.85 };
   });
   const craterU = { uCr: { value: craters.map((c) => new Vector4(c.x, c.y, c.rad, c.time)) } };
-  const timeTarget = new WebGLRenderTarget(texSize / 2, texSize / 2, { depthBuffer: false, minFilter: LinearFilter, magFilter: LinearFilter });
-  for (const [frag, target] of [[S.moonBakeFrag, moonTarget], [S.moonTimeFrag, timeTarget]] as const) {
-    const bakeScene = new Scene();
-    const bakeMat = material(S.fullscreenVert, frag, craterU);
-    bakeMat.transparent = false;
-    const bake = new Mesh(quad, bakeMat);
-    bake.frustumCulled = false;
-    bakeScene.add(bake);
-    renderer.setRenderTarget(target);
-    renderer.render(bakeScene, camera);
-    renderer.setRenderTarget(null);
-    bakeMat.dispose();
-  }
+  const bakeScene = new Scene();
+  const bakeMat = material(S.fullscreenVert, S.moonBakeFrag, craterU);
+  bakeMat.transparent = false;
+  const bake = new Mesh(quad, bakeMat);
+  bake.frustumCulled = false;
+  bakeScene.add(bake);
+  renderer.setRenderTarget(moonTarget);
+  renderer.render(bakeScene, camera);
+  renderer.setRenderTarget(null);
+  bakeMat.dispose();
 
   /* --- objets --- */
   const half = { value: new Vector2(w / 2, h / 2) };
   const dprU = { value: dpr };
   const timeU = { value: 0 };
   const shiftU = { value: 0 };
-  const hitU = { value: 2 }; // intro Météore : avancement ; 2 = inactif
-  const spinU = { value: 0 }; // intro Rotation : angle de la Lune ; 0 = de face
 
   const smokeU = { uTime: { value: 0 }, uRes: { value: new Vector2(w, h) }, uShift: shiftU, uAurora: { value: 0 } };
   const smokeMat = material(S.fullscreenVert, S.smokeFrag, smokeU);
@@ -171,10 +162,6 @@ export function startStage(opts: StageOptions) {
     uTime: timeU,
     uIri: { value: 0 },
     uReveal: { value: 1 },
-    uTMap: { value: timeTarget.texture },
-    uHit: { value: 2 } as { value: number },
-    uSpin: { value: 0 } as { value: number },
-    uAwake: { value: 1 },
     uDark: { value: 0 },
     uEclipseLight: { value: 0 },
     uFace: { value: 1 },
@@ -183,8 +170,6 @@ export function startStage(opts: StageOptions) {
   });
   const moonU = discUniforms();
   moonU.uIri.value = 0.75;
-  moonU.uHit = hitU;
-  moonU.uSpin = spinU;
   const moon = add(new Mesh(quad, material(S.discVert, S.discFrag, moonU)), 2);
 
   const coronaU = { uAmount: { value: 0 }, uTime: timeU, uShift: shiftU };
@@ -197,41 +182,12 @@ export function startStage(opts: StageOptions) {
   eclipseU.uGlow.value = 0;
   const eclipseCd = add(new Mesh(quad, material(S.discVert, S.discFrag, eclipseU)), 4);
 
-  const wispGeo = new BufferGeometry();
-  {
-    const n = streamCount * streamPoints;
-    const stream = new Float32Array(n * 4);
-    const pt = new Float32Array(n * 4);
-    for (let sI = 0; sI < streamCount; sI++) {
-      // départs répartis tout autour de l'écran, tous enroulés dans le même sens
-      const st = [
-        ((sI + Math.random() * 0.8) / streamCount) * Math.PI * 2,
-        1.1 + Math.random() * 1.5,
-        Math.random(),
-        Math.random(),
-      ];
-      for (let i = 0; i < streamPoints; i++) {
-        const k = (sI * streamPoints + i) * 4;
-        stream.set(st, k);
-        pt.set([(i + Math.random() * 0.5) / streamPoints, Math.random(), Math.random(), Math.random()], k);
-      }
-    }
-    wispGeo.setAttribute('position', new BufferAttribute(new Float32Array(n * 3), 3));
-    wispGeo.setAttribute('aStream', new BufferAttribute(stream, 4));
-    wispGeo.setAttribute('aPt', new BufferAttribute(pt, 4));
-  }
-  const wispU = {
-    uT: { value: 0 }, uDpr: dprU, uTime: timeU, uFront: { value: 0 }, uSize: { value: lowPower ? 0.7 : 1 },
-    uHalf: half, uCenter: { value: new Vector2() },
-  };
-  const wisps = add(new Points(wispGeo, material(S.wispsVert, S.wispsFrag, wispU, AdditiveBlending)), 5);
-
   const logoU = {
     uOriginA: { value: new Vector2() }, uPitchA: { value: 8 }, uOriginB: { value: new Vector2() }, uPitchB: { value: 4 },
     uPushFrom: { value: new Vector2() }, uMix: { value: 0 }, uDpr: dprU, uLight: { value: 0 }, uTime: timeU,
   };
   const trailU = { ...logoU, uLag: { value: 0 }, uStep: { value: 0 } };
-  const ledU = { ...logoU, uSun: moonU.uSun, uPhaseIgnition: { value: 0 }, uGlow: { value: 1 }, uCore: { value: 0.4 }, uAlpha: { value: 1 }, uHit: hitU, uSpin: spinU, uMoonC: { value: new Vector2() }, uMoonR: { value: 100 } };
+  const ledU = { ...logoU, uSun: moonU.uSun, uPhaseIgnition: { value: 0 }, uGlow: { value: 1 }, uCore: { value: 0.4 }, uAlpha: { value: 1 }, uMoonC: { value: new Vector2() }, uMoonR: { value: 100 } };
   const trails = add(new Points(new BufferGeometry(), material(S.trailVert, S.trailFrag, trailU, AdditiveBlending)), 5.5);
   const leds = add(new Points(new BufferGeometry(), material(S.ledVert, S.ledFrag, ledU, AdditiveBlending)), 6);
 
@@ -240,61 +196,6 @@ export function startStage(opts: StageOptions) {
   const gridMoon = buildLogo(true); // sur la Lune : deux lignes, comme sur scène
   let grid: LogoGrid | null = null; // logo réduit : une ligne, deux sur mobile
   const letterRand = gridMoon.letters.map(() => [Math.random(), Math.random(), Math.random()]);
-  const ledOn = gridMoon.dots.map(() => 0.34 + 0.62 * Math.random()); // intro Météore : instant où chaque LED reçoit son étoile
-
-  /* --- intro Météore : une étoile filante par cratère et par LED --- */
-  const meteorU = { uHit: hitU, uR: { value: 100 }, uHalf: half, uCenter: { value: new Vector2() } };
-  const meteors = (() => {
-    const targets: { x: number; y: number; time: number; size: number }[] = [];
-    for (const c of craters) {
-      // on retrouve le point de l'écran qui montre le cratère : la texture bombe la Lune (sp = p·(1 + 0,3 r²)),
-      // puis elle est enroulée sur la sphère (rayon à l'écran = sin(rayon dans la texture × π/2))
-      const d = Math.hypot(c.x, c.y);
-      let rp = d;
-      for (let i = 0; i < 8; i++) rp -= (rp * (1 + 0.3 * rp * rp) - d) / (1 + 0.9 * rp * rp);
-      const k = d > 1e-6 ? Math.sin((Math.min(rp, 1) * Math.PI) / 2) / d : 1;
-      targets.push({ x: c.x * k, y: c.y * k, time: c.time, size: 2.4 + c.rad * 55 });
-    }
-    const unit = 1.6 / (gridMoon.cols - 1); // même mise à l'échelle que moonLayout
-    gridMoon.dots.forEach((d, i) =>
-      targets.push({
-        x: (d.x - (gridMoon.cols - 1) / 2) * unit,
-        y: -(d.y - (gridMoon.rows - 1) / 2) * unit,
-        time: ledOn[i],
-        size: 1.5,
-      }),
-    );
-    const n = targets.length;
-    const corner = new Float32Array(n * 8);
-    const start = new Float32Array(n * 8);
-    const end = new Float32Array(n * 8);
-    const m = new Float32Array(n * 16);
-    const index = new Uint16Array(n * 6);
-    const scale = lowPower ? 0.75 : 1;
-    targets.forEach((t, i) => {
-      // d'un peu partout autour de l'écran, toujours de l'extérieur
-      const a = Math.random() * Math.PI * 2;
-      const far = 1.15 + Math.random() * 0.5;
-      const flight = Math.min(t.time, 0.14 + Math.random() * 0.08);
-      const hazard = Math.random();
-      [[0, -1], [1, -1], [1, 1], [0, 1]].forEach((cn, v) => {
-        const k = i * 4 + v;
-        corner.set(cn, k * 2);
-        start.set([Math.cos(a) * far, Math.sin(a) * far], k * 2);
-        end.set([t.x, t.y], k * 2);
-        m.set([t.time, flight, t.size * scale, hazard], k * 4);
-      });
-      index.set([i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3], i * 6);
-    });
-    const g = new BufferGeometry();
-    g.setAttribute('position', new BufferAttribute(new Float32Array(n * 12), 3));
-    g.setAttribute('aCorner', new BufferAttribute(corner, 2));
-    g.setAttribute('aStart', new BufferAttribute(start, 2));
-    g.setAttribute('aEnd', new BufferAttribute(end, 2));
-    g.setAttribute('aM', new BufferAttribute(m, 4));
-    g.setIndex(new BufferAttribute(index, 1));
-    return add(new Mesh(g, material(S.meteorVert, S.meteorFrag, meteorU, AdditiveBlending)), 6.5);
-  })();
   function buildLeds(twoLines: boolean) {
     grid = buildLogo(twoLines);
     const dock = grid;
@@ -326,7 +227,6 @@ export function startStage(opts: StageOptions) {
       g.setAttribute('aCenB', new BufferAttribute(cenB, 2));
       g.setAttribute('aLet', new BufferAttribute(let4, 4));
       g.setAttribute(copies === 1 ? 'aRand' : 'aGhost', new BufferAttribute(extra, 1));
-      if (copies === 1) g.setAttribute('aOn', new BufferAttribute(new Float32Array(dock.dots.map((_, i) => ledOn[i])), 1));
       return g;
     };
     leds.geometry.dispose();
@@ -421,22 +321,10 @@ export function startStage(opts: StageOptions) {
       scrollHint.style.visibility = opacity === 0 ? 'hidden' : 'visible';
       hintOpacity = opacity;
     }
-    // intro Météore : la Lune est là dès le départ, à sa teinte et sa luminosité finales, mais lisse ;
-    // ce sont les impacts qui creusent les cratères (`awake` < 1 l'assombrirait au départ)
-    const meteorOn = opts.intro === 'meteor' && !intro.done;
-    hitU.value = meteorOn ? intro.hit : 2;
-    const awake = 1;
-    moonU.uAwake.value = awake;
-    meteors.visible = meteorOn;
-    if (meteorOn) {
-      meteorU.uR.value = heroPose.R;
-      meteorU.uCenter.value.set(heroPose.x, heroPose.y);
-    }
-    spinU.value = intro.done ? 0 : intro.spin;
     ledU.uMoonC.value.set(heroPose.x, heroPose.y);
     ledU.uMoonR.value = heroPose.R;
     moonU.uAlpha.value = intro.moonA;
-    const phasesOn = opts.intro === 'phases' && !intro.done;
+    const phasesOn = !intro.done;
     const phase = phasesOn ? -Math.PI * (1 - intro.light) * (1 - leave) : 0;
     const smoothTerminator = phasesOn ? (1 - smooth((intro.light - 0.82) / 0.18)) * (1 - leave) : 0;
     moonU.uSmoothTerminator.value = smoothTerminator;
@@ -444,8 +332,8 @@ export function startStage(opts: StageOptions) {
     ledU.uPhaseIgnition.value = phasesOn ? 1 - leave : 0;
     // la Lune s'assombrit un peu sous les LED pour qu'on lise le nom, comme sur scène
     moonU.uDim.value = mix(mix(1, 0.6, intro.light), 0.82, leave);
-    moonU.uIri.value = mix(mix(0.75, 0.5, intro.light), 0.75, leave) * awake;
-    moonU.uGlow.value = mix(0.55, 0.3, leave) * mix(0.25, 1, awake) * mix(1, 0.2, smooth(spinU.value / 2.2)); // halo éteint côté face cachée
+    moonU.uIri.value = mix(mix(0.75, 0.5, intro.light), 0.75, leave);
+    moonU.uGlow.value = mix(0.55, 0.3, leave);
     if (phasesOn) moonU.uGlow.value *= mix(0.055, 1, (1 + Math.cos(phase)) / 2);
     moonU.uReveal.value = reveal;
     moon.visible = intro.moonA > 0.001 && reveal > 0.001;
@@ -461,7 +349,7 @@ export function startStage(opts: StageOptions) {
     logoU.uOriginB.value.set(docked.x - w / 2, h / 2 - docked.y);
     logoU.uPitchB.value = docked.pitch;
     logoU.uMix.value = fly;
-    logoU.uLight.value = opts.intro === 'meteor' ? 1 : intro.light; // Météore : les LED s'allument à l'impact
+    logoU.uLight.value = intro.light;
     trailU.uLag.value = lag;
     trails.visible = lag !== fly;
     const big = smooth((mix(onMoon.pitch, docked.pitch, smooth(fly)) - 2.5) / 6);
@@ -482,14 +370,6 @@ export function startStage(opts: StageOptions) {
       eclipseU.uAlpha.value = 1;
       place(corona, { ...moonPose, R: pose.R }, S.CORONA_EXTENT);
       coronaU.uAmount.value = smooth((eclipse - 0.7) / 0.3);
-    }
-
-    /* effluves de l'intro : ils se posent sur le bord de la Lune en construction */
-    wisps.visible = intro.gather < 0.999;
-    if (wisps.visible) {
-      wispU.uT.value = intro.gather;
-      wispU.uFront.value = Math.min(reveal * 1.18, 1) * heroPose.R * 0.9;
-      wispU.uCenter.value.set(heroPose.x, heroPose.y);
     }
 
     smokeU.uAurora.value = mix(0.4, 0.75, intro.light);
@@ -575,7 +455,7 @@ export function startStage(opts: StageOptions) {
   frame(0);
   requestAnimationFrame(() => {
     opts.onReady();
-    timeline = { phases: phasesIntro, meteor: meteorIntro, waves: wavesIntro, rotation: rotationIntro, short: shortIntro }[opts.intro](intro, () => {
+    timeline = phasesIntro(intro, () => {
       journey.refresh();
       opts.onIntroDone?.();
     });

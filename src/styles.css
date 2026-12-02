@@ -563,6 +563,14 @@ a:hover { text-decoration-color: var(--iri-1); }
 
 .links { color: var(--muted); font-size: 0.95em; }
 
+.live-videos { margin-block: 1.5rem 2rem; }
+.live-videos h2 { margin-bottom: 1rem; }
+.live-video-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(.5rem, 1.15vw, 1rem); }
+.live-video-grid video { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: contain; background: var(--night); border: 1px solid var(--line); border-radius: .4rem; }
+@media (max-width: 600px) {
+  .live-video-grid { grid-template-columns: 1fr; }
+}
+
 .concert-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
